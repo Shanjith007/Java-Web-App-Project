@@ -59,18 +59,18 @@ export default function PredictGradesPage() {
       setIsReverseMode(false);
       setButtonText("Predict Score");
       setIsButtonDisabled(false);
-      setHelperText("");
+      setHelperText("All fields are filled. Ready to predict your score.");
       predictionForm.clearErrors("expectedGrade");
     } else if (emptyFields.length === 1) {
       setIsReverseMode(true);
       setButtonText("Calculate Required Marks");
       setIsButtonDisabled(!watchedFields.expectedGrade);
-       setHelperText(`Leave one field blank to calculate required marks for that field.`);
+       setHelperText(`Leave one field blank and select a target grade to calculate the required score.`);
     } else {
       setIsReverseMode(true);
       setButtonText("Calculate Required Marks");
       setIsButtonDisabled(true);
-      setHelperText("Please fill all fields except one to calculate required marks.");
+      setHelperText("To calculate required marks, please fill in all fields except for one.");
     }
   }, [watchedFields, selectedCourse, predictionForm]);
   
@@ -338,3 +338,5 @@ export default function PredictGradesPage() {
     </div>
   );
 }
+
+    
