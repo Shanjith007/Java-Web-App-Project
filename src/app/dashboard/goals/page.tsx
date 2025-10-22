@@ -28,7 +28,7 @@ const PomodoroTimer = ({ totalMinutes, onSessionComplete, objective, sessionDura
     const [minutes, setMinutes] = useState(sessionDuration);
     const [seconds, setSeconds] = useState(0);
     const [isActive, setIsActive] = useState(false);
-    const [isBreak, setIsBreak] = useState(isBreak);
+    const [isBreak, setIsBreak] = useState(false);
     const [totalCompleted, setTotalCompleted] = useState(0);
     const numSessions = useMemo(() => Math.ceil(totalMinutes / sessionDuration), [totalMinutes, sessionDuration]);
     const [currentSession, setCurrentSession] = useState(1);
@@ -533,6 +533,8 @@ export default function GoalsPage() {
     </div>
   );
 }
+
+    
 
     
 
