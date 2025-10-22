@@ -165,8 +165,8 @@ export default function PredictGradesPage() {
         internal: parseInt(c.credits, 10) === 5 ? [
             { name: 'Internal Assessment 1', maxScore: 50, weight: 15, formKey: 'ia1' },
             { name: 'Internal Assessment 2', maxScore: 50, weight: 15, formKey: 'ia2' },
-            { name: 'Project', maxScore: 10, weight: 10, formKey: 'project' },
-            { name: 'Lab Assessment', maxScore: 10, weight: 10, formKey: 'lab' },
+            { name: 'Project', maxScore: 10, weight: 5, formKey: 'project' },
+            { name: 'Lab Assessment', maxScore: 10, weight: 5, formKey: 'lab' },
             { name: 'CA Lab Assessment', maxScore: 10, weight: 10, formKey: 'caLab' },
             { name: 'End Sem Lab', maxScore: 10, weight: 10, formKey: 'endSemLab' },
         ] : [
