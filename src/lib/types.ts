@@ -40,6 +40,7 @@ export type Goal = {
   deadline: Date;
   dailyStudyTime?: number;
   completed: boolean;
+  notes?: string;
 };
 
 export type User = {

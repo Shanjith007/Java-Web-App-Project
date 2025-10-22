@@ -16,78 +16,23 @@ import { Calendar } from "@/components/ui/calendar";
 import { Calendar as CalendarIcon } from "lucide-react";
 import { format, differenceInDays } from "date-fns";
 import { cn } from "@/lib/utils";
-
-// Pomodoro Timer Component
-function PomodoroTimer({ onComplete }: { onComplete: (minutes: number) => void }) {
-    const [minutes, setMinutes] = useState(25);
-    const [seconds, setSeconds] = useState(0);
-    const [isActive, setIsActive] = useState(false);
-    const [isBreak, setIsBreak] = useState(false);
-
-    useEffect(() => {
-        let interval: NodeJS.Timeout | null = null;
-        if (isActive) {
-            interval = setInterval(() => {
-                if (seconds > 0) {
-                    setSeconds((s) => s - 1);
-                } else if (minutes > 0) {
-                    setMinutes((m) => m - 1);
-                    setSeconds(59);
-                } else {
-                    // Timer finished
-                    if (!isBreak) {
-                        onComplete(25); // Log 25 minutes for the completed session
-                        alert("Time for a 5-minute break!");
-                        setMinutes(5);
-                        setSeconds(0);
-                        setIsBreak(true);
-                    } else {
-                        alert("Break's over! Ready for another session?");
-                        setMinutes(25);
-                        setSeconds(0);
-                        setIsBreak(false);
-                        setIsActive(false);
-                    }
-                }
-            }, 1000);
-        } else if (!isActive && minutes !== 25) {
-            // Can add reset logic if needed
-        }
-        return () => {
-            if (interval) clearInterval(interval);
-        };
-    }, [isActive, seconds, minutes, isBreak, onComplete]);
-
-    return (
-        <div className="flex flex-col items-center justify-center space-y-4">
-            <div className={cn("text-8xl font-bold font-mono", isBreak && "text-green-500")}>
-                {String(minutes).padStart(2, '0')}:{String(seconds).padStart(2, '0')}
-            </div>
-            <div className="flex space-x-4">
-                <Button onClick={() => setIsActive(!isActive)}>{isActive ? 'Pause' : 'Start'}</Button>
-                <Button variant="outline" onClick={() => {
-                    setIsActive(false);
-                    setIsBreak(false);
-                    setMinutes(25);
-                    setSeconds(0);
-                }}>Reset</Button>
-            </div>
-            <p className="text-muted-foreground">{isBreak ? "Break Time!" : "Focus Session"}</p>
-        </div>
-    );
-}
+import { Textarea } from "@/components/ui/textarea";
 
 export default function GoalsPage() {
   const [goals, setGoals] = useState<Goal[]>(initialGoals);
   const [isAddGoalOpen, setIsAddGoalOpen] = useState(false);
-  const [isTimerOpen, setIsTimerOpen] = useState(false);
+  const [isUpdateGoalOpen, setIsUpdateGoalOpen] = useState(false);
   const [activeGoal, setActiveGoal] = useState<Goal | null>(null);
-  
-  // Form state
+
+  // Form state for adding a goal
   const [goalName, setGoalName] = useState("");
   const [targetHours, setTargetHours] = useState<number | string>("");
   const [deadline, setDeadline] = useState<Date | undefined>();
   const [dailyTime, setDailyTime] = useState<number | string>("");
+  
+  // Form state for updating progress
+  const [completedHoursToday, setCompletedHoursToday] = useState<number | string>("");
+  const [notes, setNotes] = useState("");
 
 
   const handleAddGoal = () => {
@@ -104,6 +49,7 @@ export default function GoalsPage() {
           deadline: deadline,
           dailyStudyTime: dailyTime ? Number(dailyTime) : undefined,
           completed: false,
+          notes: "",
       };
 
       setGoals([...goals, newGoal]);
@@ -116,16 +62,27 @@ export default function GoalsPage() {
       setIsAddGoalOpen(false);
   };
   
-  const handleSessionComplete = (minutes: number) => {
-      if (activeGoal) {
-          setGoals(goals.map(g => g.id === activeGoal.id ? {
-              ...g,
-              completedHours: g.completedHours + (minutes / 60)
-          } : g));
-      }
-      setIsTimerOpen(false);
-      setActiveGoal(null);
+  const handleOpenUpdateModal = (goal: Goal) => {
+    setActiveGoal(goal);
+    setCompletedHoursToday("");
+    setNotes("");
+    setIsUpdateGoalOpen(true);
   };
+  
+  const handleUpdateProgress = () => {
+    if (activeGoal && completedHoursToday) {
+      setGoals(goals.map(g => g.id === activeGoal.id ? {
+        ...g,
+        completedHours: g.completedHours + Number(completedHoursToday),
+        notes: notes ? `${g.notes ? g.notes + '\n' : ''}${format(new Date(), 'PPP')}: ${notes}` : g.notes
+      } : g));
+    }
+    // Reset and close
+    setIsUpdateGoalOpen(false);
+    setActiveGoal(null);
+    setCompletedHoursToday("");
+    setNotes("");
+  }
   
   const getTodaysPlan = (goal: Goal) => {
     if (goal.dailyStudyTime) {
@@ -136,6 +93,8 @@ export default function GoalsPage() {
     const hoursRemaining = goal.targetHours - goal.completedHours;
     if (hoursRemaining <= 0) return "Goal Complete!";
     
+    if (daysRemaining === 0) return `${hoursRemaining.toFixed(1)} hours`;
+
     const hoursPerDay = (hoursRemaining / (daysRemaining + 1)).toFixed(1);
     return `${hoursPerDay} hours`;
   }
@@ -194,16 +153,30 @@ export default function GoalsPage() {
         </div>
       </div>
 
-        {/* Pomodoro Timer Dialog */}
-       <Dialog open={isTimerOpen} onOpenChange={setIsTimerOpen}>
-            <DialogContent>
-                 <DialogHeader>
-                    <DialogTitle>Focus Session: {activeGoal?.name}</DialogTitle>
-                    <DialogDescription>Start the timer and concentrate. We'll handle the tracking.</DialogDescription>
-                </DialogHeader>
-                <PomodoroTimer onComplete={handleSessionComplete} />
-            </DialogContent>
-        </Dialog>
+       {/* Progress Update Dialog */}
+      <Dialog open={isUpdateGoalOpen} onOpenChange={setIsUpdateGoalOpen}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Update Today's Progress</DialogTitle>
+            <DialogDescription>Goal: {activeGoal?.name}</DialogDescription>
+          </DialogHeader>
+          <div className="space-y-4 py-4">
+            <p className="text-sm font-medium">Planned for today: <span className="font-bold">{activeGoal && getTodaysPlan(activeGoal)}</span></p>
+            <div className="space-y-2">
+                <Label htmlFor="completed-hours">How many hours did you complete today?</Label>
+                <Input id="completed-hours" type="number" value={completedHoursToday} onChange={(e) => setCompletedHoursToday(e.target.value)} />
+            </div>
+            <div className="space-y-2">
+                <Label htmlFor="notes">Optional notes (what you studied):</Label>
+                <Textarea id="notes" value={notes} onChange={(e) => setNotes(e.target.value)} />
+            </div>
+          </div>
+          <DialogFooter>
+            <Button variant="ghost" onClick={() => setIsUpdateGoalOpen(false)}>Cancel</Button>
+            <Button onClick={handleUpdateProgress}>Save Progress</Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
 
 
       <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
@@ -241,8 +214,8 @@ export default function GoalsPage() {
                         <p className="text-lg font-semibold">You completed 90% of your objective 🎯</p>
                     </div>
                 </CardContent>
-                <CardFooter className="flex justify-center gap-2">
-                    <Button onClick={() => { setActiveGoal(goal); setIsTimerOpen(true); }} className="w-full">
+                <CardFooter className="flex-col items-stretch gap-2">
+                    <Button onClick={() => handleOpenUpdateModal(goal)} className="w-full">
                         <Timer className="mr-2 h-4 w-4" /> Update Today's status
                     </Button>
                 </CardFooter>

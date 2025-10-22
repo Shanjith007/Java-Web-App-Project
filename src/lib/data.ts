@@ -112,6 +112,7 @@ export const goals: Goal[] = [
     completedHours: 8,
     deadline: new Date(new Date().setDate(new Date().getDate() + 10)),
     completed: false,
+    notes: 'Revised arrays and linked lists.'
   },
   {
     id: 'g2',
@@ -121,6 +122,7 @@ export const goals: Goal[] = [
     deadline: new Date(new Date().setDate(new Date().getDate() + 30)),
     dailyStudyTime: 1,
     completed: false,
+    notes: 'Set up project structure and initial modules.'
   },
 ];
 
