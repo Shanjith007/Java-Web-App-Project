@@ -7,8 +7,9 @@ import { Button } from "@/components/ui/button";
 import { Progress } from "@/components/ui/progress";
 import { goals as initialGoals } from "@/lib/data";
 import type { Goal } from "@/lib/types";
-import { PlusCircle, Target, Timer, Play, Pause, RefreshCw, Trophy } from "lucide-react";
-import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogOverlay, DialogPortal, DialogTrigger, DialogTitle } from "@/components/ui/dialog";
+import { PlusCircle, Target, Timer, Play, Pause, RefreshCw, Trophy, X } from "lucide-react";
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogOverlay, DialogPortal, DialogTrigger, DialogTitle } from "@/components/ui/dialog";
+import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from "@/components/ui/alert-dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
@@ -22,7 +23,7 @@ import { useToast } from "@/hooks/use-toast";
 import { Badge } from "@/components/ui/badge";
 
 
-const PomodoroTimer = ({ totalMinutes, onSessionComplete, objective, sessionDuration }: { totalMinutes: number, onSessionComplete: (completedMinutes: number) => void, objective: string, sessionDuration: number }) => {
+const PomodoroTimer = ({ totalMinutes, onSessionComplete, objective, sessionDuration, onEndSession }: { totalMinutes: number, onSessionComplete: (completedMinutes: number) => void, objective: string, sessionDuration: number, onEndSession: (minutesStudied: number) => void }) => {
     const [minutes, setMinutes] = useState(sessionDuration);
     const [seconds, setSeconds] = useState(0);
     const [isActive, setIsActive] = useState(false);
@@ -30,10 +31,20 @@ const PomodoroTimer = ({ totalMinutes, onSessionComplete, objective, sessionDura
     const [totalCompleted, setTotalCompleted] = useState(0);
     const numSessions = useMemo(() => Math.ceil(totalMinutes / sessionDuration), [totalMinutes, sessionDuration]);
     const [currentSession, setCurrentSession] = useState(1);
+    const [sessionStartTime, setSessionStartTime] = useState<Date | null>(null);
 
     useEffect(() => {
         setMinutes(sessionDuration);
     }, [sessionDuration]);
+    
+    useEffect(() => {
+        if(isActive && !isBreak && sessionStartTime === null) {
+            setSessionStartTime(new Date());
+        }
+        if(!isActive || isBreak) {
+            setSessionStartTime(null);
+        }
+    }, [isActive, isBreak, sessionStartTime]);
 
     useEffect(() => {
         let interval: NodeJS.Timeout | null = null;
@@ -81,6 +92,16 @@ const PomodoroTimer = ({ totalMinutes, onSessionComplete, objective, sessionDura
         setCurrentSession(1);
     };
 
+    const handleEndSessionConfirm = () => {
+        let minutesStudied = 0;
+        if (sessionStartTime && !isBreak) {
+             const now = new Date();
+             const elapsedSeconds = (now.getTime() - sessionStartTime.getTime()) / 1000;
+             minutesStudied = Math.floor(elapsedSeconds / 60);
+        }
+        onEndSession(minutesStudied);
+    };
+
     return (
         <DialogPortal>
             <DialogOverlay className="bg-black/80 backdrop-blur-sm" />
@@ -101,6 +122,26 @@ const PomodoroTimer = ({ totalMinutes, onSessionComplete, objective, sessionDura
                         <RefreshCw className="mr-2" />
                         Reset
                     </Button>
+                     <AlertDialog>
+                        <AlertDialogTrigger asChild>
+                           <Button variant="destructive" size="lg">
+                                <X className="mr-2" />
+                                End
+                            </Button>
+                        </AlertDialogTrigger>
+                        <AlertDialogContent>
+                            <AlertDialogHeader>
+                                <AlertDialogTitle>Are you sure you want to end the session?</AlertDialogTitle>
+                                <AlertDialogDescription>
+                                    This will stop the timer. The time you've studied in this current session will be saved.
+                                </AlertDialogDescription>
+                            </AlertDialogHeader>
+                            <AlertDialogFooter>
+                                <AlertDialogCancel>Cancel</AlertDialogCancel>
+                                <AlertDialogAction onClick={handleEndSessionConfirm}>Yes, End Session</AlertDialogAction>
+                            </AlertDialogFooter>
+                        </AlertDialogContent>
+                    </AlertDialog>
                 </div>
             </DialogContent>
         </DialogPortal>
@@ -230,12 +271,13 @@ export default function GoalsPage() {
       setIsObjectiveModalOpen(false);
     }
   }
-  
-  const handleSessionComplete = (minutesCompleted: number) => {
-    if (focusGoal) {
-      const hoursCompleted = minutesCompleted / 60;
+
+  const updateGoalProgress = (goalId: string, minutesCompleted: number) => {
+    if (minutesCompleted <= 0) return;
+
+    const hoursCompleted = minutesCompleted / 60;
       setGoals(goals.map(g => {
-        if (g.id === focusGoal.id) {
+        if (g.id === goalId) {
             const newCompletedHours = g.completedHours + hoursCompleted;
             const isNowCompleted = !g.completed && newCompletedHours >= g.targetHours;
 
@@ -254,7 +296,20 @@ export default function GoalsPage() {
         }
         return g;
     }));
+  }
+  
+  const handleSessionComplete = (minutesCompleted: number) => {
+    if (focusGoal) {
+      updateGoalProgress(focusGoal.id, minutesCompleted);
     }
+  };
+
+  const handleEndSession = (minutesStudied: number) => {
+      if (focusGoal) {
+          updateGoalProgress(focusGoal.id, minutesStudied);
+      }
+      // Close the timer dialog
+      handleTimerDialogChange(false);
   };
 
   const handleTimerDialogChange = (open: boolean) => {
@@ -376,6 +431,7 @@ export default function GoalsPage() {
               onSessionComplete={handleSessionComplete}
               objective={sessionObjective}
               sessionDuration={Number(sessionDuration) || 25}
+              onEndSession={handleEndSession}
            />}
         </Dialog>
 
