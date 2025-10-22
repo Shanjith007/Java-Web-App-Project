@@ -7,7 +7,7 @@ import { Button } from "@/components/ui/button";
 import { Progress } from "@/components/ui/progress";
 import { goals as initialGoals } from "@/lib/data";
 import type { Goal } from "@/lib/types";
-import { PlusCircle, Target, Timer, Play, Pause, RefreshCw } from "lucide-react";
+import { PlusCircle, Target, Timer, Play, Pause, RefreshCw, Trophy } from "lucide-react";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogOverlay, DialogPortal, DialogTrigger, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -18,6 +18,9 @@ import { format, differenceInDays } from "date-fns";
 import { cn } from "@/lib/utils";
 import { Textarea } from "@/components/ui/textarea";
 import { Switch } from "@/components/ui/switch";
+import { useToast } from "@/hooks/use-toast";
+import { Badge } from "@/components/ui/badge";
+
 
 const PomodoroTimer = ({ totalMinutes, onSessionComplete, objective }: { totalMinutes: number, onSessionComplete: (completedMinutes: number) => void, objective: string }) => {
     const [minutes, setMinutes] = useState(25);
@@ -124,6 +127,8 @@ export default function GoalsPage() {
   const [isObjectiveModalOpen, setIsObjectiveModalOpen] = useState(false);
   const isTimerRunning = focusGoal !== null && !isObjectiveModalOpen;
 
+  const { toast } = useToast();
+
 
   const handleAddGoal = () => {
       if (!goalName || !targetHours || !deadline) {
@@ -161,11 +166,27 @@ export default function GoalsPage() {
   
   const handleUpdateProgress = () => {
     if (activeGoal && completedHoursToday) {
-      setGoals(goals.map(g => g.id === activeGoal.id ? {
-        ...g,
-        completedHours: g.completedHours + Number(completedHoursToday),
-        notes: notes ? `${g.notes ? g.notes + '\n' : ''}${format(new Date(), 'PPP')}: ${notes}` : g.notes
-      } : g));
+      setGoals(goals.map(g => {
+        if (g.id === activeGoal.id) {
+          const newCompletedHours = g.completedHours + Number(completedHoursToday);
+          const isNowCompleted = !g.completed && newCompletedHours >= g.targetHours;
+          
+          if (isNowCompleted) {
+             toast({
+              title: "Badge Unlocked!",
+              description: `You've completed the goal: "${g.name}"!`,
+            });
+          }
+
+          return {
+            ...g,
+            completedHours: newCompletedHours,
+            completed: isNowCompleted || g.completed,
+            notes: notes ? `${g.notes ? g.notes + '\n' : ''}${format(new Date(), 'PPP')}: ${notes}` : g.notes
+          };
+        }
+        return g;
+      }));
     }
     // Reset and close
     setIsUpdateGoalOpen(false);
@@ -175,6 +196,7 @@ export default function GoalsPage() {
   }
   
   const getTodaysPlan = (goal: Goal) => {
+    if (goal.completed) return { text: "Goal Complete!", minutes: 0 };
     if (goal.dailyStudyTime) {
       return { text: `${goal.dailyStudyTime} ${goal.dailyStudyTime > 1 ? 'hours' : 'hour'}`, minutes: goal.dailyStudyTime * 60 };
     }
@@ -208,10 +230,26 @@ export default function GoalsPage() {
   const handleSessionComplete = (minutesCompleted: number) => {
     if (focusGoal) {
       const hoursCompleted = minutesCompleted / 60;
-      setGoals(goals.map(g => g.id === focusGoal.id ? {
-        ...g,
-        completedHours: g.completedHours + hoursCompleted
-      } : g));
+      setGoals(goals.map(g => {
+        if (g.id === focusGoal.id) {
+            const newCompletedHours = g.completedHours + hoursCompleted;
+            const isNowCompleted = !g.completed && newCompletedHours >= g.targetHours;
+
+            if (isNowCompleted) {
+                toast({
+                    title: "Badge Unlocked!",
+                    description: `You've completed the goal: "${g.name}"!`,
+                });
+            }
+
+            return {
+                ...g,
+                completedHours: newCompletedHours,
+                completed: isNowCompleted || g.completed,
+            };
+        }
+        return g;
+    }));
     }
   };
 
@@ -337,14 +375,14 @@ export default function GoalsPage() {
             const todaysPlan = getTodaysPlan(goal);
             
             return (
-            <Card key={goal.id} className="flex flex-col">
+            <Card key={goal.id} className={cn("flex flex-col", goal.completed && "bg-green-100/50 dark:bg-green-900/20")}>
                 <CardHeader>
                     <div className="flex justify-between items-start">
                         <CardTitle className="text-xl">{goal.name}</CardTitle>
-                        <Target className="h-6 w-6 text-primary" />
+                        {goal.completed ? <Trophy className="h-6 w-6 text-yellow-500" /> : <Target className="h-6 w-6 text-primary" />}
                     </div>
                     <CardDescription>
-                        {`Due in ${daysRemaining >= 0 ? daysRemaining : 0} days`}
+                        {goal.completed ? `Completed!` : `Due in ${daysRemaining >= 0 ? daysRemaining : 0} days`}
                     </CardDescription>
                 </CardHeader>
                 <CardContent className="flex-grow space-y-4">
@@ -361,10 +399,12 @@ export default function GoalsPage() {
                         <p className="text-lg font-semibold">{todaysPlan.text}</p>
                     </div>
 
-                    <div className="p-3 bg-green-100/50 dark:bg-green-900/20 rounded-lg">
-                        <p className="text-sm font-medium text-muted-foreground">Yesterday</p>
-                        <p className="text-lg font-semibold">You completed 90% of your objective 🎯</p>
-                    </div>
+                    {goal.completed && (
+                      <Badge className="w-full flex justify-center items-center gap-2 bg-yellow-400/20 border-yellow-500/50 text-yellow-700 dark:text-yellow-400 hover:bg-yellow-400/30">
+                        <Trophy className="h-4 w-4" />
+                        Badge Unlocked
+                      </Badge>
+                    )}
                 </CardContent>
                 <CardFooter className="flex-col items-stretch gap-4">
                     <div className="flex items-center justify-between">
@@ -373,10 +413,10 @@ export default function GoalsPage() {
                         id={`focus-mode-${goal.id}`} 
                         checked={focusGoal?.id === goal.id}
                         onCheckedChange={(checked) => handleFocusToggle(checked, goal)}
-                        disabled={todaysPlan.minutes <= 0}
+                        disabled={todaysPlan.minutes <= 0 || goal.completed}
                       />
                     </div>
-                    <Button onClick={() => handleOpenUpdateModal(goal)} className="w-full">
+                    <Button onClick={() => handleOpenUpdateModal(goal)} className="w-full" disabled={goal.completed}>
                         <Timer className="mr-2 h-4 w-4" /> Update Today's status
                     </Button>
                 </CardFooter>
