@@ -7,14 +7,17 @@ import { PlaceHolderImages } from "@/lib/placeholder-images";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Button } from "@/components/ui/button";
-import { user as initialUser } from "@/lib/data";
-import { User } from "@/lib/types";
-import { Coins } from "lucide-react";
+import { user as initialUser, goals as allGoals } from "@/lib/data";
+import { User, Goal } from "@/lib/types";
+import { Coins, Trophy } from "lucide-react";
 import { isToday } from "date-fns";
 
 export default function ProfilePage() {
   const [user, setUser] = useState<User>(initialUser);
   const avatarImage = PlaceHolderImages.find(p => p.id === 'user-avatar');
+
+  // Find completed goals to display as badges
+  const completedBadges = allGoals.filter(goal => goal.completed);
 
   useEffect(() => {
     // Award daily login coin
@@ -25,7 +28,7 @@ export default function ProfilePage() {
         lastLogin: new Date()
       }));
     }
-  }, []);
+  }, [user.lastLogin]);
 
   return (
     <div className="space-y-8">
@@ -76,6 +79,28 @@ export default function ProfilePage() {
             <Button>Save Changes</Button>
         </CardContent>
       </Card>
+
+      <Card>
+        <CardHeader>
+          <CardTitle>Achievements</CardTitle>
+          <CardDescription>Badges you've unlocked by completing your goals.</CardDescription>
+        </CardHeader>
+        <CardContent>
+          {completedBadges.length > 0 ? (
+            <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4">
+              {completedBadges.map((badge) => (
+                <Card key={badge.id} className="flex flex-col items-center justify-center p-4 text-center bg-yellow-400/10 border-yellow-400/20">
+                  <Trophy className="h-8 w-8 text-yellow-500" />
+                  <p className="mt-2 font-semibold text-sm">{badge.name}</p>
+                </Card>
+              ))}
+            </div>
+          ) : (
+            <p className="text-muted-foreground">You haven't unlocked any badges yet. Keep completing your goals!</p>
+          )}
+        </CardContent>
+      </Card>
+
     </div>
   );
 }
