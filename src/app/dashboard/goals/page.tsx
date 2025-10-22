@@ -22,13 +22,13 @@ import { useToast } from "@/hooks/use-toast";
 import { Badge } from "@/components/ui/badge";
 
 
-const PomodoroTimer = ({ totalMinutes, onSessionComplete, objective }: { totalMinutes: number, onSessionComplete: (completedMinutes: number) => void, objective: string }) => {
-    const [minutes, setMinutes] = useState(25);
+const PomodoroTimer = ({ totalMinutes, onSessionComplete, objective, sessionDuration }: { totalMinutes: number, onSessionComplete: (completedMinutes: number) => void, objective: string, sessionDuration: number }) => {
+    const [minutes, setMinutes] = useState(sessionDuration);
     const [seconds, setSeconds] = useState(0);
     const [isActive, setIsActive] = useState(false);
     const [isBreak, setIsBreak] = useState(false);
     const [totalCompleted, setTotalCompleted] = useState(0);
-    const numSessions = Math.ceil(totalMinutes / 25);
+    const numSessions = useMemo(() => Math.ceil(totalMinutes / sessionDuration), [totalMinutes, sessionDuration]);
     const [currentSession, setCurrentSession] = useState(1);
 
 
@@ -41,11 +41,11 @@ const PomodoroTimer = ({ totalMinutes, onSessionComplete, objective }: { totalMi
                         clearInterval(interval!);
                         if (isBreak) { // Break finished
                             setIsBreak(false);
-                            setMinutes(25);
+                            setMinutes(sessionDuration);
                             setSeconds(0);
                             setCurrentSession(prev => prev + 1);
                         } else { // Work session finished
-                            const minutesToComplete = Math.min(25, totalMinutes - totalCompleted);
+                            const minutesToComplete = Math.min(sessionDuration, totalMinutes - totalCompleted);
                             setTotalCompleted(prev => prev + minutesToComplete);
                             onSessionComplete(minutesToComplete);
                             setIsBreak(true);
@@ -67,13 +67,13 @@ const PomodoroTimer = ({ totalMinutes, onSessionComplete, objective }: { totalMi
             clearInterval(interval!);
         }
         return () => clearInterval(interval!);
-    }, [isActive, seconds, minutes, isBreak, onSessionComplete, currentSession, numSessions, totalMinutes, totalCompleted]);
+    }, [isActive, seconds, minutes, isBreak, onSessionComplete, currentSession, numSessions, totalMinutes, totalCompleted, sessionDuration]);
 
     const toggle = () => setIsActive(!isActive);
     const reset = () => {
         setIsActive(false);
         setIsBreak(false);
-        setMinutes(25);
+        setMinutes(sessionDuration);
         setSeconds(0);
         setCurrentSession(1);
     };
@@ -89,7 +89,7 @@ const PomodoroTimer = ({ totalMinutes, onSessionComplete, objective }: { totalMi
                 <p className="text-xl text-muted-foreground mb-4">{objective}</p>
                 <div className="text-8xl font-bold mb-4">{`${minutes.toString().padStart(2, '0')}:${seconds.toString().padStart(2, '0')}`}</div>
                 <div className="text-lg mb-8">{isBreak ? "Break Time!" : `Focus Session ${currentSession}/${numSessions}`}</div>
-                <div className="flex space-x-4 mb-8">
+                <div className="flex space-x-4">
                     <Button onClick={toggle} variant="outline" size="lg" className="bg-transparent text-white hover:bg-white/10 hover:text-white">
                         {isActive ? <Pause className="mr-2" /> : <Play className="mr-2" />}
                         {isActive ? 'Pause' : 'Start'}
@@ -124,6 +124,7 @@ export default function GoalsPage() {
   // Focus Mode State
   const [focusGoal, setFocusGoal] = useState<Goal | null>(null);
   const [sessionObjective, setSessionObjective] = useState("");
+  const [sessionDuration, setSessionDuration] = useState<number | string>(25);
   const [isObjectiveModalOpen, setIsObjectiveModalOpen] = useState(false);
   const isTimerRunning = focusGoal !== null && !isObjectiveModalOpen;
 
@@ -257,6 +258,7 @@ export default function GoalsPage() {
       if (!open) {
           setFocusGoal(null);
           setSessionObjective("");
+          setSessionDuration(25);
       }
   }
 
@@ -347,9 +349,15 @@ export default function GoalsPage() {
                     <DialogTitle>Set Session Objective</DialogTitle>
                     <DialogDescription>What is your main goal for this focus session?</DialogDescription>
                 </DialogHeader>
-                <div className="py-4">
-                    <Label htmlFor="objective">Objective</Label>
-                    <Input id="objective" value={sessionObjective} onChange={(e) => setSessionObjective(e.target.value)} placeholder="e.g., 'Finish chapter 3 practice problems'" />
+                <div className="space-y-4 py-4">
+                    <div>
+                        <Label htmlFor="objective">Objective</Label>
+                        <Input id="objective" value={sessionObjective} onChange={(e) => setSessionObjective(e.target.value)} placeholder="e.g., 'Finish chapter 3 practice problems'" />
+                    </div>
+                    <div>
+                        <Label htmlFor="session-duration">Session Length (minutes)</Label>
+                        <Input id="session-duration" type="number" value={sessionDuration} onChange={(e) => setSessionDuration(e.target.value)} placeholder="e.g., 25" />
+                    </div>
                 </div>
                 <DialogFooter>
                     <Button variant="ghost" onClick={() => { setIsObjectiveModalOpen(false); setFocusGoal(null); }}>Cancel</Button>
@@ -364,6 +372,7 @@ export default function GoalsPage() {
               totalMinutes={getTodaysPlan(focusGoal).minutes} 
               onSessionComplete={handleSessionComplete}
               objective={sessionObjective}
+              sessionDuration={Number(sessionDuration) || 25}
            />}
         </Dialog>
 
@@ -426,4 +435,3 @@ export default function GoalsPage() {
     </div>
   );
 }
-
