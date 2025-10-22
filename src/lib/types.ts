@@ -30,7 +30,7 @@ export type Course = {
   gradeBoundaries: GradeBoundary[];
 };
 
-export type Grade = 'A+' | 'A' | 'B+' | 'B' | 'C' | 'D' | 'F' | 'S';
+export type Grade = 'S' | 'A' | 'B' | 'C' | 'D' | 'F';
 
 export type Goal = {
   id: string;

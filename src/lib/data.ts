@@ -16,12 +16,12 @@ export const courses: Course[] = [
     credits: 5,
     assessments: {
       internal: [
-        { name: 'Internal Assessment 1', maxScore: 50, weight: 0.15, formKey: 'ia1' },
-        { name: 'Internal Assessment 2', maxScore: 50, weight: 0.15, formKey: 'ia2' },
-        { name: 'Project', maxScore: 10, weight: 1, formKey: 'project' },
-        { name: 'Lab Assessment', maxScore: 10, weight: 1, formKey: 'lab' },
-        { name: 'CA Lab Assessment', maxScore: 10, weight: 1, formKey: 'caLab' },
-        { name: 'End Sem Lab', maxScore: 10, weight: 1, formKey: 'endSemLab' },
+        { name: 'Internal Assessment 1', maxScore: 50, weight: 15, formKey: 'ia1' },
+        { name: 'Internal Assessment 2', maxScore: 50, weight: 15, formKey: 'ia2' },
+        { name: 'Project', maxScore: 10, weight: 10, formKey: 'project' },
+        { name: 'Lab Assessment', maxScore: 10, weight: 10, formKey: 'lab' },
+        { name: 'CA Lab Assessment', maxScore: 10, weight: 10, formKey: 'caLab' },
+        { name: 'End Sem Lab', maxScore: 10, weight: 10, formKey: 'endSemLab' },
       ],
       external: { name: 'End Semester Exam', maxScore: 100, weight: 40, formKey: 'external' }
     },
@@ -40,9 +40,9 @@ export const courses: Course[] = [
     credits: 4,
     assessments: {
       internal: [
-        { name: 'Internal Assessment 1', maxScore: 50, weight: 0.16, formKey: 'ia1' },
-        { name: 'Internal Assessment 2', maxScore: 50, weight: 0.16, formKey: 'ia2' },
-        { name: 'Assignment', maxScore: 8, weight: 1, formKey: 'assignment' },
+        { name: 'Internal Assessment 1', maxScore: 50, weight: 16, formKey: 'ia1' },
+        { name: 'Internal Assessment 2', maxScore: 50, weight: 16, formKey: 'ia2' },
+        { name: 'Assignment', maxScore: 8, weight: 8, formKey: 'assignment' },
       ],
       external: { name: 'End Semester Exam', maxScore: 100, weight: 60, formKey: 'external' }
     },
@@ -61,9 +61,9 @@ export const courses: Course[] = [
     credits: 4,
     assessments: {
       internal: [
-        { name: 'Internal Assessment 1', maxScore: 50, weight: 0.16, formKey: 'ia1' },
-        { name: 'Internal Assessment 2', maxScore: 50, weight: 0.16, formKey: 'ia2' },
-        { name: 'Assignment', maxScore: 8, weight: 1, formKey: 'assignment' },
+        { name: 'Internal Assessment 1', maxScore: 50, weight: 16, formKey: 'ia1' },
+        { name: 'Internal Assessment 2', maxScore: 50, weight: 16, formKey: 'ia2' },
+        { name: 'Assignment', maxScore: 8, weight: 8, formKey: 'assignment' },
       ],
       external: { name: 'End Semester Exam', maxScore: 100, weight: 60, formKey: 'external' }
     },
@@ -82,12 +82,12 @@ export const courses: Course[] = [
     credits: 5,
     assessments: {
       internal: [
-        { name: 'Internal Assessment 1', maxScore: 50, weight: 0.15, formKey: 'ia1' },
-        { name: 'Internal Assessment 2', maxScore: 50, weight: 0.15, formKey: 'ia2' },
-        { name: 'Project', maxScore: 10, weight: 1, formKey: 'project' },
-        { name: 'Lab Assessment', maxScore: 10, weight: 1, formKey: 'lab' },
-        { name: 'CA Lab Assessment', maxScore: 10, weight: 1, formKey: 'caLab' },
-        { name: 'End Sem Lab', maxScore: 10, weight: 1, formKey: 'endSemLab' },
+        { name: 'Internal Assessment 1', maxScore: 50, weight: 15, formKey: 'ia1' },
+        { name: 'Internal Assessment 2', maxScore: 50, weight: 15, formKey: 'ia2' },
+        { name: 'Project', maxScore: 10, weight: 10, formKey: 'project' },
+        { name: 'Lab Assessment', maxScore: 10, weight: 10, formKey: 'lab' },
+        { name: 'CA Lab Assessment', maxScore: 10, weight: 10, formKey: 'caLab' },
+        { name: 'End Sem Lab', maxScore: 10, weight: 10, formKey: 'endSemLab' },
       ],
       external: { name: 'End Semester Exam', maxScore: 100, weight: 40, formKey: 'external' }
     },
@@ -102,7 +102,7 @@ export const courses: Course[] = [
   },
 ];
 
-export const grades: Grade[] = ['A+', 'A', 'B+', 'B', 'C', 'D', 'F'];
+export const grades: Grade[] = ['S', 'A', 'B', 'C', 'D', 'F'];
 
 export const goals: Goal[] = [
   {

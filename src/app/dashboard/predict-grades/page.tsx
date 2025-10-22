@@ -89,16 +89,16 @@ export default function PredictGradesPage() {
       if (!selectedCourse) return;
       let currentScore = 0;
       
-      selectedCourse.assessments.internal.forEach(assessment => {
+      const allAssessments = [
+        ...selectedCourse.assessments.internal,
+        selectedCourse.assessments.external,
+      ];
+
+      allAssessments.forEach(assessment => {
         const score = parseFloat(data[assessment.formKey] || 0);
         currentScore += (score / assessment.maxScore) * assessment.weight;
       });
       
-      const externalMark = parseFloat(data.external || 0);
-      const externalMax = selectedCourse.assessments.external.maxScore;
-      const externalWeight = selectedCourse.assessments.external.weight;
-      currentScore += (externalMark / externalMax) * externalWeight;
-
       const predictedGrade = getGradeFromScore(currentScore, selectedCourse);
       
       toast({
@@ -338,5 +338,3 @@ export default function PredictGradesPage() {
     </div>
   );
 }
-
-    
