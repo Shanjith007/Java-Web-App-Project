@@ -31,6 +31,9 @@ const PomodoroTimer = ({ totalMinutes, onSessionComplete, objective, sessionDura
     const numSessions = useMemo(() => Math.ceil(totalMinutes / sessionDuration), [totalMinutes, sessionDuration]);
     const [currentSession, setCurrentSession] = useState(1);
 
+    useEffect(() => {
+        setMinutes(sessionDuration);
+    }, [sessionDuration]);
 
     useEffect(() => {
         let interval: NodeJS.Timeout | null = null;
@@ -435,3 +438,5 @@ export default function GoalsPage() {
     </div>
   );
 }
+
+    
