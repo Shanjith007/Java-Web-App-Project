@@ -1,8 +1,22 @@
 import { getMotivationalQuote } from '@/ai/flows/motivational-quote-of-the-day';
 import { MessageSquareQuote } from 'lucide-react';
 import { Card, CardContent } from './ui/card';
+import { Alert, AlertDescription, AlertTitle } from './ui/alert';
+import { Terminal } from 'lucide-react';
 
 export async function MotivationalQuote() {
+  if (!process.env.GEMINI_API_KEY) {
+    return (
+      <Alert>
+        <Terminal className="h-4 w-4" />
+        <AlertTitle>Set up your Gemini API key</AlertTitle>
+        <AlertDescription>
+          To enable the motivational quote feature, please add your Gemini API key to the .env file.
+        </AlertDescription>
+      </Alert>
+    );
+  }
+
   try {
     const { quote } = await getMotivationalQuote();
 
@@ -24,7 +38,7 @@ export async function MotivationalQuote() {
     return (
        <Card className="bg-destructive/10 border-destructive/20">
         <CardContent className="p-6">
-          <p className="text-center text-destructive">Could not load a motivational quote. Please try again later.</p>
+          <p className="text-center text-destructive-foreground">Could not load a motivational quote. Please try again later.</p>
         </CardContent>
       </Card>
     )
