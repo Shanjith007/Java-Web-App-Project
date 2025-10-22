@@ -173,7 +173,7 @@ export default function DeadlinesPage() {
         
         <div>
           <div className="mb-2 flex justify-between items-center">
-             <span className="text-sm font-medium text-muted-foreground">Weekly Progress</span>
+             <span className="text-sm font-medium text-muted-foreground">Progress</span>
             <span className="text-sm font-bold">{completedTasks} of {totalTasks} tasks completed</span>
           </div>
           <Progress value={progressValue} className="h-2" />
