@@ -46,11 +46,12 @@ export default function PredictGradesPage() {
 
   useEffect(() => {
     if (!selectedCourse) return;
-
+    
     const allAssessments = [
-      ...selectedCourse.assessments.internal,
-      selectedCourse.assessments.external,
+        ...selectedCourse.assessments.internal,
+        selectedCourse.assessments.external,
     ];
+
     const emptyFields = allAssessments.filter(
       (a) => !watchedFields[a.formKey] || watchedFields[a.formKey] === ""
     );
@@ -61,19 +62,13 @@ export default function PredictGradesPage() {
       setIsButtonDisabled(false);
       setHelperText("All fields are filled. Ready to predict your score.");
       predictionForm.clearErrors("expectedGrade");
-    } else if (emptyFields.length === 1) {
-      setIsReverseMode(true);
-      setButtonText("Calculate Required Marks");
-      setIsButtonDisabled(!watchedFields.expectedGrade);
-       setHelperText(`Leave one field blank and select a target grade to calculate the required score.`);
     } else {
       setIsReverseMode(true);
       setButtonText("Calculate Required Marks");
-      setIsButtonDisabled(true);
-      setHelperText("To calculate required marks, please fill in all fields except for one.");
+      setIsButtonDisabled(!watchedFields.expectedGrade);
+      setHelperText(`Leave one or more fields blank and select a target grade to calculate the required scores.`);
     }
-  }, [watchedFields, selectedCourse, predictionForm]);
-  
+}, [watchedFields, selectedCourse, predictionForm]);
 
   const handlePrediction = (data: any) => {
     if (!selectedCourse) return;
@@ -108,41 +103,76 @@ export default function PredictGradesPage() {
   };
 
   const handleReverseCalculation = (data: any) => {
-      if (!selectedCourse || !data.expectedGrade) {
-        predictionForm.setError("expectedGrade", {type: "manual", message: "Please select a grade."});
-        return;
-      };
+    if (!selectedCourse || !data.expectedGrade) {
+      predictionForm.setError("expectedGrade", {type: "manual", message: "Please select a grade."});
+      return;
+    };
 
-      const targetGrade = data.expectedGrade as Grade;
-      const gradeBoundary = selectedCourse.gradeBoundaries.find(gb => gb.grade === targetGrade);
-      if (!gradeBoundary) return;
+    const targetGrade = data.expectedGrade as Grade;
+    const gradeBoundary = selectedCourse.gradeBoundaries.find(gb => gb.grade === targetGrade);
+    if (!gradeBoundary) return;
 
-      const targetScore = gradeBoundary.minScore;
-      let currentScore = 0;
-      let missingAssessment: Assessment | null = null;
+    const targetScore = gradeBoundary.minScore;
+    let currentScore = 0;
+    let totalMissingWeight = 0;
+    const missingAssessments: Assessment[] = [];
 
-      const allAssessments = [...selectedCourse.assessments.internal, selectedCourse.assessments.external];
+    const allAssessments = [...selectedCourse.assessments.internal, selectedCourse.assessments.external];
 
-      allAssessments.forEach(assessment => {
-          const scoreValue = data[assessment.formKey];
-          if (!scoreValue || scoreValue === "") {
-              missingAssessment = assessment;
-          } else {
-              currentScore += (parseFloat(scoreValue) / assessment.maxScore) * assessment.weight;
-          }
+    allAssessments.forEach(assessment => {
+        const scoreValue = data[assessment.formKey];
+        if (!scoreValue || scoreValue === "") {
+            missingAssessments.push(assessment);
+            totalMissingWeight += assessment.weight;
+        } else {
+            currentScore += (parseFloat(scoreValue) / assessment.maxScore) * assessment.weight;
+        }
+    });
+    
+    if (missingAssessments.length === 0) return;
+
+    const requiredScore = targetScore - currentScore;
+
+    if (totalMissingWeight <= 0) {
+      toast({
+        variant: "destructive",
+        title: "Calculation Error",
+        description: "Cannot calculate required marks as the remaining assessments have no weight."
       });
-      
-      if (!missingAssessment) return; // Should be handled by useEffect logic
+      return;
+    }
 
-      const requiredScore = targetScore - currentScore;
-      const requiredMarks = (requiredScore / missingAssessment.weight) * missingAssessment.maxScore;
+    if (requiredScore <= 0) {
+      toast({
+         title: "Calculation Result",
+         description: `Good news! You've already secured a "${targetGrade}" grade. You need 0 marks in the remaining assessments.`
+      });
+      return;
+    }
 
-       toast({
-          title: "Calculation Result",
-          description: `To get a "${targetGrade}" grade, you need to score ${requiredMarks.toFixed(2)} / ${missingAssessment.maxScore} in ${missingAssessment.name}.`
-       });
+    const requiredPercentage = (requiredScore / totalMissingWeight) * 100;
+
+    if (requiredPercentage > 100) {
+        toast({
+          variant: "destructive",
+          title: "Heads Up!",
+          description: `To get a "${targetGrade}", you would need to score an average of ${requiredPercentage.toFixed(2)}% on the remaining assessments, which is not possible.`
+        });
+        return;
+    }
+    
+    let description = `To get a "${targetGrade}", you need an average of ${requiredPercentage.toFixed(2)}% in the remaining assessments. This means:\n`;
+    missingAssessments.forEach(assessment => {
+      const requiredMarks = (requiredPercentage / 100) * assessment.maxScore;
+      description += `\n- ${assessment.name}: ${requiredMarks.toFixed(2)} / ${assessment.maxScore}`;
+    });
+
+     toast({
+        title: "Your Study Plan",
+        description: <div className="whitespace-pre-line">{description}</div>,
+        duration: 9000,
+     });
   };
-
 
   const setupForm = useForm({
     defaultValues: {
