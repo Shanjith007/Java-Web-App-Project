@@ -1,3 +1,4 @@
+
 export type Deadline = {
   id: string;
   name: string;
@@ -15,14 +16,20 @@ export type Grade = 'A+' | 'A' | 'B+' | 'B' | 'C' | 'D' | 'F';
 
 export type Goal = {
   id: string;
-  text: string;
+  name: string;
+  targetHours: number;
+  completedHours: number;
+  deadline: Date;
+  dailyStudyTime?: number;
   completed: boolean;
 };
 
 export type User = {
-  name: string;
+  name:string;
   email: string;
   studentId: string;
   coins: number;
   lastLogin: Date;
 };
+
+    

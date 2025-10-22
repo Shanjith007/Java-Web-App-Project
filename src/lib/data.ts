@@ -1,3 +1,4 @@
+
 import type { Deadline, Course, Goal, Grade, User } from '@/lib/types';
 
 export const deadlines: Deadline[] = [
@@ -18,11 +19,23 @@ export const courses: Course[] = [
 export const grades: Grade[] = ['A+', 'A', 'B+', 'B', 'C', 'D', 'F'];
 
 export const goals: Goal[] = [
-  { id: 'g1', text: 'Review lecture notes for 1 hour', completed: true },
-  { id: 'g2', text: 'Complete 2 coding challenges', completed: false },
-  { id: 'g3', text: 'Plan schedule for the next week', completed: false },
-  { id: 'g4', text: 'Read a chapter of the textbook', completed: true },
-  { id: 'g5', text: 'Start working on the project proposal', completed: false },
+  { 
+    id: 'g1', 
+    name: 'Finish DSA Revision', 
+    targetHours: 20, 
+    completedHours: 8, 
+    deadline: new Date(new Date().setDate(new Date().getDate() + 10)),
+    completed: false,
+  },
+  { 
+    id: 'g2', 
+    name: 'Complete OS Project', 
+    targetHours: 40, 
+    completedHours: 15, 
+    deadline: new Date(new Date().setDate(new Date().getDate() + 30)),
+    dailyStudyTime: 1,
+    completed: false,
+  },
 ];
 
 export const user: User = {
@@ -32,3 +45,5 @@ export const user: User = {
     coins: 42,
     lastLogin: new Date(new Date().setDate(new Date().getDate() - 1)), // Yesterday
 };
+
+    
