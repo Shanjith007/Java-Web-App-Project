@@ -16,8 +16,6 @@ import { Calendar } from "@/components/ui/calendar";
 import { Calendar as CalendarIcon } from "lucide-react";
 import { format, differenceInDays } from "date-fns";
 import { cn } from "@/lib/utils";
-import { Switch } from "@/components/ui/switch";
-import { useSidebar } from "@/components/ui/sidebar";
 
 // Pomodoro Timer Component
 function PomodoroTimer({ onComplete }: { onComplete: (minutes: number) => void }) {
@@ -91,25 +89,6 @@ export default function GoalsPage() {
   const [deadline, setDeadline] = useState<Date | undefined>();
   const [dailyTime, setDailyTime] = useState<number | string>("");
 
-  const [isFocusMode, setIsFocusMode] = useState(false);
-  const { setOpen } = useSidebar();
-
-  useEffect(() => {
-    const header = document.querySelector('header');
-    if (header) {
-      header.style.display = isFocusMode ? 'none' : 'flex';
-    }
-    setOpen(!isFocusMode);
-    
-    // Cleanup function to reset styles on component unmount
-    return () => {
-       if (header) {
-          header.style.display = 'flex';
-       }
-       setOpen(true);
-    }
-
-  }, [isFocusMode, setOpen]);
 
   const handleAddGoal = () => {
       if (!goalName || !targetHours || !deadline) {
@@ -169,10 +148,6 @@ export default function GoalsPage() {
             <p className="text-muted-foreground">Set targets, track your progress, and stay focused.</p>
         </div>
          <div className="flex items-center space-x-4">
-            <div className="flex items-center space-x-2">
-                <Switch id="focus-mode" checked={isFocusMode} onCheckedChange={setIsFocusMode} />
-                <Label htmlFor="focus-mode">Focus Mode</Label>
-            </div>
             <Dialog open={isAddGoalOpen} onOpenChange={setIsAddGoalOpen}>
                 <DialogTrigger asChild>
                     <Button>
@@ -268,7 +243,7 @@ export default function GoalsPage() {
                 </CardContent>
                 <CardFooter className="flex justify-center gap-2">
                     <Button onClick={() => { setActiveGoal(goal); setIsTimerOpen(true); }} className="w-full">
-                        <Timer className="mr-2 h-4 w-4" /> Start Session
+                        <Timer className="mr-2 h-4 w-4" /> Update Today's status
                     </Button>
                 </CardFooter>
             </Card>
