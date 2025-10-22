@@ -8,7 +8,7 @@ import { Progress } from "@/components/ui/progress";
 import { goals as initialGoals } from "@/lib/data";
 import type { Goal } from "@/lib/types";
 import { PlusCircle, Target, Timer, Play, Pause, RefreshCw } from "lucide-react";
-import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger, DialogOverlay, DialogPortal } from "@/components/ui/dialog";
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogOverlay, DialogPortal } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
@@ -80,6 +80,10 @@ const PomodoroTimer = ({ totalMinutes, onSessionComplete, objective }: { totalMi
         <DialogPortal>
             <DialogOverlay className="bg-black/80 backdrop-blur-sm" />
             <DialogContent className="fixed inset-0 flex flex-col items-center justify-center text-center bg-transparent border-none shadow-none text-white outline-none">
+                 <DialogHeader className="sr-only">
+                  <DialogTitle>Focus Session Timer</DialogTitle>
+                  <DialogDescription>A Pomodoro timer to help you focus on your study objective.</DialogDescription>
+                </DialogHeader>
                 <p className="text-xl text-muted-foreground mb-4">{objective}</p>
                 <div className="text-8xl font-bold mb-4">{`${minutes.toString().padStart(2, '0')}:${seconds.toString().padStart(2, '0')}`}</div>
                 <div className="text-lg mb-8">{isBreak ? "Break Time!" : `Focus Session ${currentSession}/${numSessions}`}</div>
