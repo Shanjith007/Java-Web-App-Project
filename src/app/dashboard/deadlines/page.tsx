@@ -231,9 +231,9 @@ export default function DeadlinesPage() {
                         if (isCompletedDay) {
                             return (
                                 <div className="relative h-full w-full flex items-center justify-center">
-                                    <span className="z-10">{format(date, 'd')}</span>
+                                    <span className="z-10 opacity-30">{format(date, 'd')}</span>
                                     <div className="absolute inset-0 flex items-center justify-center">
-                                        <CheckCircle2 className="h-5 w-5 text-white" />
+                                        <CheckCircle2 className="h-6 w-6 text-white" />
                                     </div>
                                 </div>
                             );
