@@ -7,7 +7,7 @@ import { Button } from "@/components/ui/button";
 import { Progress } from "@/components/ui/progress";
 import { goals as initialGoals } from "@/lib/data";
 import type { Goal } from "@/lib/types";
-import { PlusCircle, Target, Edit, Timer, ListChecks } from "lucide-react";
+import { PlusCircle, Target, Timer } from "lucide-react";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -16,6 +16,8 @@ import { Calendar } from "@/components/ui/calendar";
 import { Calendar as CalendarIcon } from "lucide-react";
 import { format, differenceInDays } from "date-fns";
 import { cn } from "@/lib/utils";
+import { Switch } from "@/components/ui/switch";
+import { useSidebar } from "@/components/ui/sidebar";
 
 // Pomodoro Timer Component
 function PomodoroTimer({ onComplete }: { onComplete: (minutes: number) => void }) {
@@ -89,6 +91,26 @@ export default function GoalsPage() {
   const [deadline, setDeadline] = useState<Date | undefined>();
   const [dailyTime, setDailyTime] = useState<number | string>("");
 
+  const [isFocusMode, setIsFocusMode] = useState(false);
+  const { setOpen } = useSidebar();
+
+  useEffect(() => {
+    const header = document.querySelector('header');
+    if (header) {
+      header.style.display = isFocusMode ? 'none' : 'flex';
+    }
+    setOpen(!isFocusMode);
+    
+    // Cleanup function to reset styles on component unmount
+    return () => {
+       if (header) {
+          header.style.display = 'flex';
+       }
+       setOpen(true);
+    }
+
+  }, [isFocusMode, setOpen]);
+
   const handleAddGoal = () => {
       if (!goalName || !targetHours || !deadline) {
           alert("Please fill in all required fields.");
@@ -131,7 +153,7 @@ export default function GoalsPage() {
       return `${goal.dailyStudyTime} ${goal.dailyStudyTime > 1 ? 'hours' : 'hour'}`;
     }
     const daysRemaining = differenceInDays(goal.deadline, new Date());
-    if (daysRemaining <= 0) return "Deadline passed";
+    if (daysRemaining < 0) return "Deadline passed";
     const hoursRemaining = goal.targetHours - goal.completedHours;
     if (hoursRemaining <= 0) return "Goal Complete!";
     
@@ -146,49 +168,55 @@ export default function GoalsPage() {
             <h1 className="text-3xl font-bold">Your Study Goals</h1>
             <p className="text-muted-foreground">Set targets, track your progress, and stay focused.</p>
         </div>
-        <Dialog open={isAddGoalOpen} onOpenChange={setIsAddGoalOpen}>
-            <DialogTrigger asChild>
-                <Button>
-                    <PlusCircle className="mr-2 h-4 w-4" />
-                    New Goal
-                </Button>
-            </DialogTrigger>
-            <DialogContent>
-                <DialogHeader>
-                    <DialogTitle>Create a New Study Goal</DialogTitle>
-                    <DialogDescription>Define your objective and let us help you track it.</DialogDescription>
-                </DialogHeader>
-                <div className="grid gap-4 py-4">
-                    <div className="grid grid-cols-4 items-center gap-4">
-                        <Label htmlFor="goal-name" className="text-right">Goal Name</Label>
-                        <Input id="goal-name" value={goalName} onChange={e => setGoalName(e.target.value)} className="col-span-3" />
+         <div className="flex items-center space-x-4">
+            <div className="flex items-center space-x-2">
+                <Switch id="focus-mode" checked={isFocusMode} onCheckedChange={setIsFocusMode} />
+                <Label htmlFor="focus-mode">Focus Mode</Label>
+            </div>
+            <Dialog open={isAddGoalOpen} onOpenChange={setIsAddGoalOpen}>
+                <DialogTrigger asChild>
+                    <Button>
+                        <PlusCircle className="mr-2 h-4 w-4" />
+                        New Goal
+                    </Button>
+                </DialogTrigger>
+                <DialogContent>
+                    <DialogHeader>
+                        <DialogTitle>Create a New Study Goal</DialogTitle>
+                        <DialogDescription>Define your objective and let us help you track it.</DialogDescription>
+                    </DialogHeader>
+                    <div className="grid gap-4 py-4">
+                        <div className="grid grid-cols-4 items-center gap-4">
+                            <Label htmlFor="goal-name" className="text-right">Goal Name</Label>
+                            <Input id="goal-name" value={goalName} onChange={e => setGoalName(e.target.value)} className="col-span-3" />
+                        </div>
+                        <div className="grid grid-cols-4 items-center gap-4">
+                            <Label htmlFor="total-hours" className="text-right">Total Hours</Label>
+                            <Input id="total-hours" type="number" value={targetHours} onChange={e => setTargetHours(e.target.value)} className="col-span-3" />
+                        </div>
+                        <div className="grid grid-cols-4 items-center gap-4">
+                            <Label htmlFor="deadline" className="text-right">Deadline</Label>
+                            <Popover>
+                                <PopoverTrigger asChild>
+                                    <Button variant="outline" className={cn("col-span-3 justify-start text-left font-normal", !deadline && "text-muted-foreground")}>
+                                        <CalendarIcon className="mr-2 h-4 w-4" />
+                                        {deadline ? format(deadline, "PPP") : <span>Pick a date</span>}
+                                    </Button>
+                                </PopoverTrigger>
+                                <PopoverContent className="w-auto p-0"><Calendar mode="single" selected={deadline} onSelect={setDeadline} initialFocus /></PopoverContent>
+                            </Popover>
+                        </div>
+                         <div className="grid grid-cols-4 items-center gap-4">
+                            <Label htmlFor="daily-time" className="text-right">Daily Time (Opt.)</Label>
+                            <Input id="daily-time" type="number" placeholder="e.g., 2 hours" value={dailyTime} onChange={e => setDailyTime(e.target.value)} className="col-span-3" />
+                        </div>
                     </div>
-                    <div className="grid grid-cols-4 items-center gap-4">
-                        <Label htmlFor="total-hours" className="text-right">Total Hours</Label>
-                        <Input id="total-hours" type="number" value={targetHours} onChange={e => setTargetHours(e.target.value)} className="col-span-3" />
-                    </div>
-                    <div className="grid grid-cols-4 items-center gap-4">
-                        <Label htmlFor="deadline" className="text-right">Deadline</Label>
-                        <Popover>
-                            <PopoverTrigger asChild>
-                                <Button variant="outline" className={cn("col-span-3 justify-start text-left font-normal", !deadline && "text-muted-foreground")}>
-                                    <CalendarIcon className="mr-2 h-4 w-4" />
-                                    {deadline ? format(deadline, "PPP") : <span>Pick a date</span>}
-                                </Button>
-                            </PopoverTrigger>
-                            <PopoverContent className="w-auto p-0"><Calendar mode="single" selected={deadline} onSelect={setDeadline} initialFocus /></PopoverContent>
-                        </Popover>
-                    </div>
-                     <div className="grid grid-cols-4 items-center gap-4">
-                        <Label htmlFor="daily-time" className="text-right">Daily Time (Opt.)</Label>
-                        <Input id="daily-time" type="number" placeholder="e.g., 2 hours" value={dailyTime} onChange={e => setDailyTime(e.target.value)} className="col-span-3" />
-                    </div>
-                </div>
-                <DialogFooter>
-                    <Button onClick={handleAddGoal}>Create Goal</Button>
-                </DialogFooter>
-            </DialogContent>
-        </Dialog>
+                    <DialogFooter>
+                        <Button onClick={handleAddGoal}>Create Goal</Button>
+                    </DialogFooter>
+                </DialogContent>
+            </Dialog>
+        </div>
       </div>
 
         {/* Pomodoro Timer Dialog */}
@@ -233,17 +261,14 @@ export default function GoalsPage() {
                         <p className="text-lg font-semibold">{getTodaysPlan(goal)}</p>
                     </div>
 
-                    <div className="p-3 bg-blue-100/50 rounded-lg">
+                    <div className="p-3 bg-green-100/50 dark:bg-green-900/20 rounded-lg">
                         <p className="text-sm font-medium text-muted-foreground">Yesterday</p>
                         <p className="text-lg font-semibold">You completed 90% of your objective 🎯</p>
                     </div>
                 </CardContent>
-                <CardFooter className="flex justify-between gap-2">
-                    <Button onClick={() => { setActiveGoal(goal); setIsTimerOpen(true); }} className="flex-1">
+                <CardFooter className="flex justify-center gap-2">
+                    <Button onClick={() => { setActiveGoal(goal); setIsTimerOpen(true); }} className="w-full">
                         <Timer className="mr-2 h-4 w-4" /> Start Session
-                    </Button>
-                    <Button variant="secondary" className="flex-1">
-                        <ListChecks className="mr-2 h-4 w-4" /> Objectives
                     </Button>
                 </CardFooter>
             </Card>

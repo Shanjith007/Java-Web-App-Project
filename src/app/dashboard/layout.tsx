@@ -7,7 +7,7 @@ import { Compass } from "lucide-react";
 
 export default function DashboardLayout({ children }: { children: ReactNode }) {
   return (
-    <SidebarProvider>
+    <SidebarProvider defaultOpen={true}>
       <Sidebar>
         <SidebarContent className="p-2">
           <div className="mb-4 flex items-center justify-center gap-2 p-4 group-data-[collapsible=icon]:hidden">
