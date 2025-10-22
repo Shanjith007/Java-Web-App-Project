@@ -2,17 +2,27 @@
 "use client";
 
 import { useState } from "react";
-import { useForm, useWatch, useFieldArray } from "react-hook-form";
+import { useForm, useFieldArray } from "react-hook-form";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
-import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { courses as initialCourses, grades } from "@/lib/data";
-import { Course, Grade } from "@/lib/types";
+import { courses as initialCourses } from "@/lib/data";
+import { Course, Assessment } from "@/lib/types";
 import { useToast } from "@/hooks/use-toast";
 import { Wand2, PlusCircle, Trash2 } from "lucide-react";
+import { Separator } from "@/components/ui/separator";
+
+const getGradeFromScore = (score: number, course: Course): string => {
+  for (const boundary of course.gradeBoundaries) {
+    if (score >= boundary.minScore) {
+      return boundary.grade;
+    }
+  }
+  return "F";
+};
+
 
 export default function PredictGradesPage() {
   const [courses, setCourses] = useState<Course[]>(initialCourses);
@@ -23,25 +33,34 @@ export default function PredictGradesPage() {
   const handleCourseChange = (courseId: string) => {
     const course = courses.find((c) => c.id === courseId);
     setSelectedCourse(course || null);
-    // Reset prediction form when course changes
     predictionForm.reset();
   };
 
-  // Form for existing user prediction
   const predictionForm = useForm();
-  const notAttendedInternal = useWatch({ control: predictionForm.control, name: 'notAttendedInternal' });
-  const notAttendedLab = useWatch({ control: predictionForm.control, name: 'notAttendedLab' });
-  const notAttendedEndSem = useWatch({ control: predictionForm.control, name: 'notAttendedEndSem' });
 
   const handlePrediction = (data: any) => {
-    // Placeholder logic
+    if (!selectedCourse) return;
+
+    let internalScore = 0;
+    selectedCourse.assessments.internal.forEach(assessment => {
+        const score = parseFloat(data[assessment.formKey] || 0);
+        internalScore += score * assessment.weight;
+    });
+    
+    const externalMark = parseFloat(data.external || 0);
+    const externalMax = selectedCourse.assessments.external.maxScore;
+    const externalWeight = selectedCourse.assessments.external.weight;
+    const externalScore = (externalMark / externalMax) * externalWeight;
+
+    const totalScore = internalScore + externalScore;
+    const predictedGrade = getGradeFromScore(totalScore, selectedCourse);
+    
     toast({
-      title: "Prediction Complete!",
-      description: `To get a grade of ${data.expectedGrade} in ${selectedCourse?.name}, you need to score approximately X in upcoming assessments.`,
+      title: "Prediction Result",
+      description: `Your total score is ${totalScore.toFixed(2)}. Predicted Grade: ${predictedGrade}`,
     });
   };
 
-  // Form for new user course setup
   const setupForm = useForm({
     defaultValues: {
       semester: "",
@@ -60,6 +79,15 @@ export default function PredictGradesPage() {
       id: `${c.name.toLowerCase().replace(/\s/g, '-')}-${index}`,
       name: c.name,
       credits: parseInt(c.credits, 10),
+      // Dummy data for assessments and grade boundaries
+      assessments: {
+        internal: [],
+        external: { name: 'End Semester Exam', maxScore: 100, weight: parseInt(c.credits) === 5 ? 40 : 60, formKey: 'external' }
+      },
+      gradeBoundaries: [
+        { grade: 'S', minScore: 90 }, { grade: 'A', minScore: 80 }, { grade: 'B', minScore: 70 },
+        { grade: 'C', minScore: 60 }, { grade: 'D', minScore: 50 }, { grade: 'F', minScore: 0 }
+      ]
     }));
     setCourses(formattedCourses);
     setShowSetup(false);
@@ -68,6 +96,19 @@ export default function PredictGradesPage() {
       description: "You can now predict your grades for the courses you've added.",
     });
   };
+  
+  const renderAssessmentField = (assessment: Assessment) => (
+    <div key={assessment.formKey} className="space-y-2">
+      <Label htmlFor={assessment.formKey}>{assessment.name} (Max: {assessment.maxScore})</Label>
+      <Input
+        id={assessment.formKey}
+        type="number"
+        max={assessment.maxScore}
+        min={0}
+        {...predictionForm.register(assessment.formKey)}
+      />
+    </div>
+  );
 
   if (showSetup) {
     return (
@@ -135,7 +176,7 @@ export default function PredictGradesPage() {
             <SelectContent>
               {courses.map((course) => (
                 <SelectItem key={course.id} value={course.id}>
-                  {course.name}
+                  {course.name} ({course.credits} credits)
                 </SelectItem>
               ))}
             </SelectContent>
@@ -148,55 +189,31 @@ export default function PredictGradesPage() {
           <form onSubmit={predictionForm.handleSubmit(handlePrediction)}>
             <CardHeader>
               <CardTitle>{selectedCourse.name}</CardTitle>
-              <CardDescription>Enter your scores to get a prediction.</CardDescription>
+              <CardDescription>Enter your scores for each assessment component.</CardDescription>
             </CardHeader>
             <CardContent className="space-y-6">
-              <div className="grid grid-cols-1 gap-4">
-                <div className="space-y-2">
-                  <Label htmlFor="internal-score">Internal Assessment Score</Label>
-                  <Input id="internal-score" type="number" {...predictionForm.register('internalScore')} disabled={notAttendedInternal} />
-                  <div className="flex items-center space-x-2">
-                    <Checkbox id="not-attended-internal" {...predictionForm.register('notAttendedInternal')} />
-                    <label htmlFor="not-attended-internal" className="text-sm font-medium leading-none">Not Attended</label>
-                  </div>
-                </div>
-                <div className="space-y-2">
-                  <Label htmlFor="lab-score">Lab Assessment Score</Label>
-                  <Input id="lab-score" type="number" {...predictionForm.register('labScore')} disabled={notAttendedLab} />
-                  <div className="flex items-center space-x-2">
-                    <Checkbox id="not-attended-lab" {...predictionForm.register('notAttendedLab')} />
-                    <label htmlFor="not-attended-lab" className="text-sm font-medium leading-none">Not Attended</label>
-                  </div>
-                </div>
-                <div className="space-y-2">
-                  <Label htmlFor="end-sem-score">End Semester Score</Label>
-                  <Input id="end-sem-score" type="number" {...predictionForm.register('endSemScore')} disabled={notAttendedEndSem} />
-                  <div className="flex items-center space-x-2">
-                    <Checkbox id="not-attended-end-sem" {...predictionForm.register('notAttendedEndSem')} />
-                    <label htmlFor="not-attended-end-sem" className="text-sm font-medium leading-none">Not Attended</label>
-                  </div>
-                </div>
-                <div className="space-y-2">
-                  <Label>Expected Grade</Label>
-                  <Select {...predictionForm.register('expectedGrade')}>
-                    <SelectTrigger>
-                      <SelectValue placeholder="Select expected grade" />
-                    </SelectTrigger>
-                    <SelectContent>
-                      {grades.map((grade) => (
-                        <SelectItem key={grade} value={grade}>
-                          {grade}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
+
+              <div>
+                <h3 className="font-semibold mb-4 text-lg">Internal Assessments</h3>
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                  {selectedCourse.assessments.internal.map(renderAssessmentField)}
                 </div>
               </div>
+
+              <Separator />
+
+              <div>
+                 <h3 className="font-semibold mb-4 text-lg">External Assessment</h3>
+                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                  {renderAssessmentField(selectedCourse.assessments.external)}
+                 </div>
+              </div>
+              
             </CardContent>
             <CardFooter>
               <Button type="submit" className="w-full">
                 <Wand2 className="mr-2 h-4 w-4" />
-                Predict Scores
+                Predict Score
               </Button>
             </CardFooter>
           </form>

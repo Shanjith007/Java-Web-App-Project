@@ -7,13 +7,30 @@ export type Deadline = {
   completed: boolean;
 };
 
+export type Assessment = {
+  name: string;
+  maxScore: number;
+  weight: number;
+  formKey: string;
+};
+
+export type GradeBoundary = {
+  grade: Grade;
+  minScore: number;
+};
+
 export type Course = {
   id: string;
   name: string;
-  credits?: number;
+  credits: number;
+  assessments: {
+    internal: Assessment[];
+    external: Assessment;
+  };
+  gradeBoundaries: GradeBoundary[];
 };
 
-export type Grade = 'A+' | 'A' | 'B+' | 'B' | 'C' | 'D' | 'F';
+export type Grade = 'A+' | 'A' | 'B+' | 'B' | 'C' | 'D' | 'F' | 'S';
 
 export type Goal = {
   id: string;
@@ -32,7 +49,3 @@ export type User = {
   coins: number;
   lastLogin: Date;
 };
-
-    
-
-    
