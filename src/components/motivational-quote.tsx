@@ -11,7 +11,7 @@ export async function MotivationalQuote() {
         <CardContent className="p-6">
           <div className="relative">
             <MessageSquareQuote className="absolute -top-4 -left-4 h-10 w-10 text-primary/20" aria-hidden="true"/>
-            <blockquote className="text-center text-lg italic text-primary-foreground/80">
+            <blockquote className="text-center text-lg italic text-foreground/80">
               "{quote}"
             </blockquote>
             <MessageSquareQuote className="absolute -bottom-4 -right-4 h-10 w-10 text-primary/20 transform scale-x-[-1]" aria-hidden="true"/>
