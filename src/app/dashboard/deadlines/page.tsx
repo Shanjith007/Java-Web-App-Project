@@ -105,7 +105,7 @@ export default function DeadlinesPage() {
 
     const fullyCompletedDates: Date[] = [];
     for (const dateStr in datesWithTasks) {
-        if (datesWithTasks[dateStr].total === datesWithTasks[dateStr].completed) {
+        if (datesWithTasks[dateStr].total > 0 && datesWithTasks[dateStr].total === datesWithTasks[dateStr].completed) {
             fullyCompletedDates.push(new Date(dateStr));
         }
     }
@@ -211,7 +211,7 @@ export default function DeadlinesPage() {
       <div className="space-y-6">
         <h2 className="text-2xl font-bold">Calendar</h2>
         <div className="rounded-lg border">
-            <Calendar
+             <Calendar
                 mode="multiple"
                 selected={deadlines.map(d => d.dueDate)}
                 className="p-3"
@@ -220,17 +220,29 @@ export default function DeadlinesPage() {
                 }}
                 components={{
                     DayContent: ({ date }) => {
-                        const isCompleted = completedDates.some(
-                            (d) => format(d, 'yyyy-MM-dd') === format(date, 'yyyy-MM-dd')
-                        );
-                        if (isCompleted) {
+                       const isCompletedDay = completedDates.some(
+                          (d) => format(d, 'yyyy-MM-dd') === format(date, 'yyyy-MM-dd')
+                       );
+
+                       const dayHasTasks = deadlines.some(
+                         (d) => format(d.dueDate, 'yyyy-MM-dd') === format(date, 'yyyy-MM-dd')
+                       );
+
+                        if (isCompletedDay) {
                             return (
-                                <div className="relative flex items-center justify-center h-full w-full">
-                                    <span className="relative z-10">{format(date, 'd')}</span>
-                                    <CheckCircle2 className="absolute bottom-0 right-0 h-3 w-3 text-green-500 z-20" />
+                                <div className="relative h-full w-full flex items-center justify-center">
+                                    <span className="z-10">{format(date, 'd')}</span>
+                                    <div className="absolute inset-0 flex items-center justify-center">
+                                        <CheckCircle2 className="h-5 w-5 text-white" />
+                                    </div>
                                 </div>
                             );
                         }
+                        
+                        if (dayHasTasks) {
+                           return <span className="font-bold">{format(date, 'd')}</span>
+                        }
+
                         return <span>{format(date, 'd')}</span>;
                     },
                 }}

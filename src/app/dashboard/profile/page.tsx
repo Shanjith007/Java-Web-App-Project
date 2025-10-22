@@ -34,10 +34,10 @@ export default function ProfilePage() {
         <p className="text-muted-foreground">Manage your account settings and rewards.</p>
       </div>
       <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
-          <Card className="flex flex-col items-center justify-center p-6 bg-yellow-400/10 border-yellow-400/20">
-              <Coins className="h-12 w-12 text-yellow-500" />
-              <p className="mt-2 text-3xl font-bold">{user.coins} Coins</p>
-              <p className="text-muted-foreground">Your rewards balance</p>
+          <Card className="flex flex-col items-center justify-center p-4 bg-yellow-400/10 border-yellow-400/20">
+              <Coins className="h-8 w-8 text-yellow-500" />
+              <p className="mt-2 text-2xl font-bold">{user.coins} Coins</p>
+              <p className="text-sm text-muted-foreground">Your rewards balance</p>
           </Card>
       </div>
       <Card>
