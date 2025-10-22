@@ -2,8 +2,6 @@ import Link from "next/link";
 import { Card, CardHeader, CardTitle, CardDescription, CardContent } from "@/components/ui/card";
 import { ArrowRight, CalendarCheck, GraduationCap, Target } from "lucide-react";
 import { MotivationalQuote } from "@/components/motivational-quote";
-import { WeeklyReportChart } from "@/components/weekly-report-chart";
-import { Separator } from "@/components/ui/separator";
 
 const featureCards = [
   {
@@ -11,8 +9,8 @@ const featureCards = [
     description: "Manage your assignments and tasks.",
     href: "/dashboard/deadlines",
     icon: CalendarCheck,
-    bgColor: "bg-blue-100",
-    textColor: "text-blue-800",
+    bgColor: "bg-green-100",
+    textColor: "text-green-800",
   },
   {
     title: "Predict Scores",
@@ -63,11 +61,6 @@ export default function DashboardPage() {
           </Link>
         ))}
       </div>
-
-      <Separator />
-
-      <WeeklyReportChart />
-
     </div>
   );
 }
