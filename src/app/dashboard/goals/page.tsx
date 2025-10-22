@@ -80,7 +80,7 @@ const PomodoroTimer = ({ totalMinutes, onSessionComplete, objective }: { totalMi
     return (
         <DialogPortal>
             <DialogOverlay className="bg-black/80 backdrop-blur-sm" />
-            <DialogContent className="fixed inset-0 flex flex-col items-center justify-center text-center bg-transparent border-none shadow-none text-white outline-none">
+            <DialogContent className="flex flex-col items-center text-center bg-transparent border-none shadow-none text-white outline-none max-w-md mx-auto">
                  <DialogHeader className="sr-only">
                   <DialogTitle>Focus Session Timer</DialogTitle>
                   <DialogDescription>A Pomodoro timer to help you focus on your study objective.</DialogDescription>
@@ -393,7 +393,3 @@ export default function GoalsPage() {
     </div>
   );
 }
-
-    
-
-    
