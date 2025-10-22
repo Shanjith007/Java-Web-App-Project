@@ -36,13 +36,7 @@ export default function ProfilePage() {
         <h1 className="text-3xl font-bold">Profile</h1>
         <p className="text-muted-foreground">Manage your account settings and rewards.</p>
       </div>
-      <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
-          <Card className="flex flex-col items-center justify-center p-4 bg-yellow-400/10 border-yellow-400/20">
-              <Coins className="h-8 w-8 text-yellow-500" />
-              <p className="mt-2 text-2xl font-bold">{user.coins} Coins</p>
-              <p className="text-sm text-muted-foreground">Your rewards balance</p>
-          </Card>
-      </div>
+
       <Card>
         <CardHeader>
           <CardTitle>Your Information</CardTitle>
@@ -80,26 +74,38 @@ export default function ProfilePage() {
         </CardContent>
       </Card>
 
-      <Card>
-        <CardHeader>
-          <CardTitle>Achievements</CardTitle>
-          <CardDescription>Badges you've unlocked by completing your goals.</CardDescription>
-        </CardHeader>
-        <CardContent>
-          {completedBadges.length > 0 ? (
-            <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4">
-              {completedBadges.map((badge) => (
-                <Card key={badge.id} className="flex flex-col items-center justify-center p-4 text-center bg-yellow-400/10 border-yellow-400/20">
-                  <Trophy className="h-8 w-8 text-yellow-500" />
-                  <p className="mt-2 font-semibold text-sm">{badge.name}</p>
-                </Card>
-              ))}
-            </div>
-          ) : (
-            <p className="text-muted-foreground">You haven't unlocked any badges yet. Keep completing your goals!</p>
-          )}
-        </CardContent>
-      </Card>
+      <div className="grid gap-8 lg:grid-cols-3">
+        <div className="lg:col-span-2">
+          <Card>
+            <CardHeader>
+              <CardTitle>Achievements</CardTitle>
+              <CardDescription>Badges you've unlocked by completing your goals.</CardDescription>
+            </CardHeader>
+            <CardContent>
+              {completedBadges.length > 0 ? (
+                <div className="grid grid-cols-2 md:grid-cols-3 gap-4">
+                  {completedBadges.map((badge) => (
+                    <Card key={badge.id} className="flex flex-col items-center justify-center p-4 text-center bg-yellow-400/10 border-yellow-400/20">
+                      <Trophy className="h-8 w-8 text-yellow-500" />
+                      <p className="mt-2 font-semibold text-sm">{badge.name}</p>
+                    </Card>
+                  ))}
+                </div>
+              ) : (
+                <p className="text-muted-foreground">You haven't unlocked any badges yet. Keep completing your goals!</p>
+              )}
+            </CardContent>
+          </Card>
+        </div>
+        <div className="space-y-6">
+            <h2 className="text-2xl font-bold">Rewards</h2>
+             <Card className="flex flex-col items-center justify-center p-6 bg-yellow-400/10 border-yellow-400/20">
+              <Coins className="h-10 w-10 text-yellow-500" />
+              <p className="mt-2 text-3xl font-bold">{user.coins} Coins</p>
+              <p className="text-sm text-muted-foreground">Your rewards balance</p>
+          </Card>
+        </div>
+      </div>
 
     </div>
   );
