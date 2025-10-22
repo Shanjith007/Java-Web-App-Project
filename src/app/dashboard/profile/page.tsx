@@ -1,18 +1,44 @@
+"use client";
+
+import { useState, useEffect } from "react";
 import { Card, CardHeader, CardTitle, CardContent, CardDescription } from "@/components/ui/card";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { PlaceHolderImages } from "@/lib/placeholder-images";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Button } from "@/components/ui/button";
+import { user as initialUser } from "@/lib/data";
+import { User } from "@/lib/types";
+import { Coins } from "lucide-react";
+import { isToday } from "date-fns";
 
 export default function ProfilePage() {
+  const [user, setUser] = useState<User>(initialUser);
   const avatarImage = PlaceHolderImages.find(p => p.id === 'user-avatar');
+
+  useEffect(() => {
+    // Award daily login coin
+    if (!isToday(user.lastLogin)) {
+      setUser(currentUser => ({
+        ...currentUser,
+        coins: currentUser.coins + 1,
+        lastLogin: new Date()
+      }));
+    }
+  }, []);
 
   return (
     <div className="space-y-8">
       <div>
         <h1 className="text-3xl font-bold">Profile</h1>
-        <p className="text-muted-foreground">Manage your account settings.</p>
+        <p className="text-muted-foreground">Manage your account settings and rewards.</p>
+      </div>
+      <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
+          <Card className="flex flex-col items-center justify-center p-6 bg-yellow-400/10 border-yellow-400/20">
+              <Coins className="h-12 w-12 text-yellow-500" />
+              <p className="mt-2 text-3xl font-bold">{user.coins} Coins</p>
+              <p className="text-muted-foreground">Your rewards balance</p>
+          </Card>
       </div>
       <Card>
         <CardHeader>
@@ -36,15 +62,15 @@ export default function ProfilePage() {
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                  <div className="space-y-2">
                     <Label htmlFor="name">Name</Label>
-                    <Input id="name" defaultValue="Student Name" />
+                    <Input id="name" defaultValue={user.name} />
                 </div>
                 <div className="space-y-2">
                     <Label htmlFor="student-id">Student ID</Label>
-                    <Input id="student-id" defaultValue="123456" disabled />
+                    <Input id="student-id" defaultValue={user.studentId} disabled />
                 </div>
                 <div className="space-y-2">
                     <Label htmlFor="email">Email</Label>
-                    <Input id="email" type="email" defaultValue="student.id@example.com" />
+                    <Input id="email" type="email" defaultValue={user.email} />
                 </div>
             </div>
             <Button>Save Changes</Button>

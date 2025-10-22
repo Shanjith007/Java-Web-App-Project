@@ -1,8 +1,8 @@
 "use client";
 
-import { useState } from "react";
-import { addDays, format } from "date-fns";
-import { Calendar as CalendarIcon, PlusCircle, ChevronsUpDown } from "lucide-react";
+import { useState, useMemo } from "react";
+import { format } from "date-fns";
+import { Calendar as CalendarIcon, PlusCircle, CheckCircle2 } from "lucide-react";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useForm } from "react-hook-form";
 import * as z from "zod";
@@ -90,6 +90,29 @@ export default function DeadlinesPage() {
     );
   };
   
+  const completedDates = useMemo(() => {
+    const datesWithTasks: Record<string, { total: number; completed: number }> = {};
+    deadlines.forEach(deadline => {
+        const dateStr = format(deadline.dueDate, 'yyyy-MM-dd');
+        if (!datesWithTasks[dateStr]) {
+            datesWithTasks[dateStr] = { total: 0, completed: 0 };
+        }
+        datesWithTasks[dateStr].total++;
+        if (deadline.completed) {
+            datesWithTasks[dateStr].completed++;
+        }
+    });
+
+    const fullyCompletedDates: Date[] = [];
+    for (const dateStr in datesWithTasks) {
+        if (datesWithTasks[dateStr].total === datesWithTasks[dateStr].completed) {
+            fullyCompletedDates.push(new Date(dateStr));
+        }
+    }
+    return fullyCompletedDates;
+  }, [deadlines]);
+
+
   return (
     <div className="grid gap-8 lg:grid-cols-3">
       <div className="lg:col-span-2 space-y-6">
@@ -194,6 +217,22 @@ export default function DeadlinesPage() {
                 className="p-3"
                 classNames={{
                     day_selected: "bg-primary text-primary-foreground hover:bg-primary/90 focus:bg-primary/90",
+                }}
+                components={{
+                    DayContent: ({ date }) => {
+                        const isCompleted = completedDates.some(
+                            (d) => format(d, 'yyyy-MM-dd') === format(date, 'yyyy-MM-dd')
+                        );
+                        if (isCompleted) {
+                            return (
+                                <div className="relative flex items-center justify-center h-full w-full">
+                                    <span className="relative z-10">{format(date, 'd')}</span>
+                                    <CheckCircle2 className="absolute bottom-0 right-0 h-3 w-3 text-green-500 z-20" />
+                                </div>
+                            );
+                        }
+                        return <span>{format(date, 'd')}</span>;
+                    },
                 }}
             />
         </div>

@@ -5,16 +5,38 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Checkbox } from "@/components/ui/checkbox";
 import { Button } from "@/components/ui/button";
 import { Progress } from "@/components/ui/progress";
-import { goals as initialGoals } from "@/lib/data";
-import type { Goal } from "@/lib/types";
-import { Flame, Star, Clock } from "lucide-react";
+import { goals as initialGoals, user as initialUser } from "@/lib/data";
+import type { Goal, User } from "@/lib/types";
+import { Flame, Star, Clock, Coins } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { useToast } from "@/hooks/use-toast";
 
 export default function GoalsPage() {
   const [goals, setGoals] = useState<Goal[]>(initialGoals);
+  const [user, setUser] = useState<User>(initialUser);
+  const { toast } = useToast();
 
   const toggleGoal = (id: string) => {
-    setGoals(goals.map((goal) => (goal.id === id ? { ...goal, completed: !goal.completed } : goal)));
+    let coinReward = 0;
+    const newGoals = goals.map((goal) => {
+      if (goal.id === id) {
+        if (!goal.completed) {
+            coinReward = 5;
+        }
+        return { ...goal, completed: !goal.completed };
+      }
+      return goal;
+    });
+
+    if (coinReward > 0) {
+        setUser(prevUser => ({...prevUser, coins: prevUser.coins + coinReward}));
+        toast({
+            title: `You earned ${coinReward} coins!`,
+            description: "Great job on completing your goal.",
+        });
+    }
+
+    setGoals(newGoals);
   };
 
   const completedGoals = goals.filter(g => g.completed).length;
@@ -28,13 +50,18 @@ export default function GoalsPage() {
         <p className="text-muted-foreground">Complete your goals to build a streak and earn badges!</p>
       </div>
 
-      <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
+      <div className="grid gap-4 md:grid-cols-3">
         <Card className="flex flex-col items-center justify-center p-6 bg-primary/10 border-primary/20">
             <Flame className="h-12 w-12 text-primary" />
             <p className="mt-2 text-3xl font-bold">{streak}-day streak!</p>
             <p className="text-muted-foreground">Keep it up!</p>
         </Card>
-        <Card className="lg:col-span-2">
+        <Card className="flex flex-col items-center justify-center p-6 bg-yellow-400/10 border-yellow-400/20">
+            <Coins className="h-12 w-12 text-yellow-500" />
+            <p className="mt-2 text-3xl font-bold">{user.coins} Coins</p>
+            <p className="text-muted-foreground">Your total balance.</p>
+        </Card>
+        <Card>
             <CardHeader>
                 <CardTitle>Progress to Next Badge</CardTitle>
                 <CardDescription>Complete 3 more daily goal sets to earn the 'Consistent Learner' badge.</CardDescription>

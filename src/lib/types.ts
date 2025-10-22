@@ -18,3 +18,11 @@ export type Goal = {
   text: string;
   completed: boolean;
 };
+
+export type User = {
+  name: string;
+  email: string;
+  studentId: string;
+  coins: number;
+  lastLogin: Date;
+};

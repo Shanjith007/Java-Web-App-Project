@@ -1,4 +1,4 @@
-import type { Deadline, Course, Goal, Grade } from '@/lib/types';
+import type { Deadline, Course, Goal, Grade, User } from '@/lib/types';
 
 export const deadlines: Deadline[] = [
   { id: '1', name: 'Data Structures Assignment 1', dueDate: new Date(new Date().setDate(new Date().getDate() + 2)), priority: 'High', completed: false },
@@ -24,3 +24,11 @@ export const goals: Goal[] = [
   { id: 'g4', text: 'Read a chapter of the textbook', completed: true },
   { id: 'g5', text: 'Start working on the project proposal', completed: false },
 ];
+
+export const user: User = {
+    name: 'Student Name',
+    email: 'student.id@example.com',
+    studentId: '123456',
+    coins: 42,
+    lastLogin: new Date(new Date().setDate(new Date().getDate() - 1)), // Yesterday
+};
