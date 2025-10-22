@@ -8,7 +8,7 @@ import { Progress } from "@/components/ui/progress";
 import { goals as initialGoals } from "@/lib/data";
 import type { Goal } from "@/lib/types";
 import { PlusCircle, Target, Timer, Play, Pause, RefreshCw } from "lucide-react";
-import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogOverlay, DialogPortal, DialogTrigger } from "@/components/ui/dialog";
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogOverlay, DialogPortal, DialogTrigger } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
@@ -42,8 +42,9 @@ const PomodoroTimer = ({ totalMinutes, onSessionComplete, objective }: { totalMi
                             setSeconds(0);
                             setCurrentSession(prev => prev + 1);
                         } else { // Work session finished
-                            setTotalCompleted(prev => prev + 25);
-                            onSessionComplete(25);
+                            const minutesToComplete = Math.min(25, totalMinutes - totalCompleted);
+                            setTotalCompleted(prev => prev + minutesToComplete);
+                            onSessionComplete(minutesToComplete);
                             setIsBreak(true);
                             setMinutes(5);
                             setSeconds(0);
@@ -63,7 +64,7 @@ const PomodoroTimer = ({ totalMinutes, onSessionComplete, objective }: { totalMi
             clearInterval(interval!);
         }
         return () => clearInterval(interval!);
-    }, [isActive, seconds, minutes, isBreak, onSessionComplete, currentSession, numSessions]);
+    }, [isActive, seconds, minutes, isBreak, onSessionComplete, currentSession, numSessions, totalMinutes, totalCompleted]);
 
     const toggle = () => setIsActive(!isActive);
     const reset = () => {
@@ -74,7 +75,7 @@ const PomodoroTimer = ({ totalMinutes, onSessionComplete, objective }: { totalMi
         setCurrentSession(1);
     };
 
-    const progress = (totalCompleted / totalMinutes) * 100;
+    const progress = totalMinutes > 0 ? (totalCompleted / totalMinutes) * 100 : 0;
 
     return (
         <DialogPortal>
@@ -128,6 +129,7 @@ export default function GoalsPage() {
   const [focusGoal, setFocusGoal] = useState<Goal | null>(null);
   const [sessionObjective, setSessionObjective] = useState("");
   const [isObjectiveModalOpen, setIsObjectiveModalOpen] = useState(false);
+  const [isTimerRunning, setIsTimerRunning] = useState(false);
 
 
   const handleAddGoal = () => {
@@ -200,12 +202,15 @@ export default function GoalsPage() {
       setIsObjectiveModalOpen(true);
     } else {
       setFocusGoal(null);
+      setIsTimerRunning(false);
+      setSessionObjective("");
     }
   };
   
   const handleStartFocusSession = () => {
     if (sessionObjective) {
       setIsObjectiveModalOpen(false);
+      setIsTimerRunning(true);
     }
   }
   
@@ -218,6 +223,14 @@ export default function GoalsPage() {
       } : g));
     }
   };
+
+  const handleTimerDialogChange = (open: boolean) => {
+      if (!open) {
+          setIsTimerRunning(false);
+          setFocusGoal(null);
+          setSessionObjective("");
+      }
+  }
 
 
   return (
@@ -318,7 +331,7 @@ export default function GoalsPage() {
         </Dialog>
         
         {/* Pomodoro Timer Dialog */}
-        <Dialog open={!!focusGoal && !isObjectiveModalOpen} onOpenChange={(open) => !open && setFocusGoal(null)}>
+        <Dialog open={isTimerRunning} onOpenChange={handleTimerDialogChange}>
            {focusGoal && <PomodoroTimer 
               totalMinutes={getTodaysPlan(focusGoal).minutes} 
               onSessionComplete={handleSessionComplete}
@@ -383,7 +396,3 @@ export default function GoalsPage() {
     </div>
   );
 }
-
-    
-
-    
