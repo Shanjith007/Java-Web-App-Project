@@ -8,7 +8,7 @@ import { Progress } from "@/components/ui/progress";
 import { goals as initialGoals } from "@/lib/data";
 import type { Goal } from "@/lib/types";
 import { PlusCircle, Target, Timer, Play, Pause, RefreshCw } from "lucide-react";
-import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogOverlay, DialogPortal, DialogTrigger } from "@/components/ui/dialog";
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogOverlay, DialogPortal, DialogTrigger, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
@@ -129,7 +129,7 @@ export default function GoalsPage() {
   const [focusGoal, setFocusGoal] = useState<Goal | null>(null);
   const [sessionObjective, setSessionObjective] = useState("");
   const [isObjectiveModalOpen, setIsObjectiveModalOpen] = useState(false);
-  const [isTimerRunning, setIsTimerRunning] = useState(false);
+  const isTimerRunning = focusGoal !== null && !isObjectiveModalOpen;
 
 
   const handleAddGoal = () => {
@@ -202,7 +202,6 @@ export default function GoalsPage() {
       setIsObjectiveModalOpen(true);
     } else {
       setFocusGoal(null);
-      setIsTimerRunning(false);
       setSessionObjective("");
     }
   };
@@ -210,7 +209,6 @@ export default function GoalsPage() {
   const handleStartFocusSession = () => {
     if (sessionObjective) {
       setIsObjectiveModalOpen(false);
-      setIsTimerRunning(true);
     }
   }
   
@@ -226,7 +224,6 @@ export default function GoalsPage() {
 
   const handleTimerDialogChange = (open: boolean) => {
       if (!open) {
-          setIsTimerRunning(false);
           setFocusGoal(null);
           setSessionObjective("");
       }
@@ -396,3 +393,5 @@ export default function GoalsPage() {
     </div>
   );
 }
+
+    
