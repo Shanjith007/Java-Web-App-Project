@@ -21,13 +21,14 @@ import { Textarea } from "@/components/ui/textarea";
 import { Switch } from "@/components/ui/switch";
 import { useToast } from "@/hooks/use-toast";
 import { Badge } from "@/components/ui/badge";
+import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 
 
 const PomodoroTimer = ({ totalMinutes, onSessionComplete, objective, sessionDuration, onEndSession }: { totalMinutes: number, onSessionComplete: (completedMinutes: number) => void, objective: string, sessionDuration: number, onEndSession: (minutesStudied: number) => void }) => {
     const [minutes, setMinutes] = useState(sessionDuration);
     const [seconds, setSeconds] = useState(0);
     const [isActive, setIsActive] = useState(false);
-    const [isBreak, setIsBreak] = useState(false);
+    const [isBreak, setIsBreak] = useState(isBreak);
     const [totalCompleted, setTotalCompleted] = useState(0);
     const numSessions = useMemo(() => Math.ceil(totalMinutes / sessionDuration), [totalMinutes, sessionDuration]);
     const [currentSession, setCurrentSession] = useState(1);
@@ -172,6 +173,10 @@ export default function GoalsPage() {
   const [isObjectiveModalOpen, setIsObjectiveModalOpen] = useState(false);
   const isTimerRunning = focusGoal !== null && !isObjectiveModalOpen;
 
+  // Feedback Dialog State
+  const [isFeedbackDialogOpen, setIsFeedbackDialogOpen] = useState(false);
+  const [minutesStudiedFromSession, setMinutesStudiedFromSession] = useState(0);
+
   const { toast } = useToast();
 
 
@@ -305,11 +310,11 @@ export default function GoalsPage() {
   };
 
   const handleEndSession = (minutesStudied: number) => {
-      if (focusGoal) {
-          updateGoalProgress(focusGoal.id, minutesStudied);
-      }
-      // Close the timer dialog
+      // Close the timer
       handleTimerDialogChange(false);
+      // Store minutes and open feedback dialog
+      setMinutesStudiedFromSession(minutesStudied);
+      setIsFeedbackDialogOpen(true);
   };
 
   const handleTimerDialogChange = (open: boolean) => {
@@ -319,6 +324,15 @@ export default function GoalsPage() {
           setSessionDuration(25);
       }
   }
+
+  const handleFeedbackSubmit = () => {
+    if (focusGoal) {
+        updateGoalProgress(focusGoal.id, minutesStudiedFromSession);
+    }
+    // Reset feedback state and close dialog
+    setIsFeedbackDialogOpen(false);
+    setMinutesStudiedFromSession(0);
+  };
 
 
   return (
@@ -435,6 +449,31 @@ export default function GoalsPage() {
            />}
         </Dialog>
 
+        {/* Session Feedback Dialog */}
+        <Dialog open={isFeedbackDialogOpen} onOpenChange={setIsFeedbackDialogOpen}>
+            <DialogContent>
+                <DialogHeader>
+                    <DialogTitle>Session Feedback</DialogTitle>
+                    <DialogDescription>How did your study session go?</DialogDescription>
+                </DialogHeader>
+                <div className="py-4">
+                    <RadioGroup defaultValue="completed">
+                        <div className="flex items-center space-x-2">
+                            <RadioGroupItem value="completed" id="r1" />
+                            <Label htmlFor="r1">Completed</Label>
+                        </div>
+                        <div className="flex items-center space-x-2">
+                            <RadioGroupItem value="partially-completed" id="r2" />
+                            <Label htmlFor="r2">Partially Completed</Label>
+                        </div>
+                    </RadioGroup>
+                </div>
+                <DialogFooter>
+                    <Button onClick={handleFeedbackSubmit}>Submit Feedback</Button>
+                </DialogFooter>
+            </DialogContent>
+        </Dialog>
+
 
       <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
         {goals.map((goal) => {
@@ -494,6 +533,8 @@ export default function GoalsPage() {
     </div>
   );
 }
+
+    
 
     
 
