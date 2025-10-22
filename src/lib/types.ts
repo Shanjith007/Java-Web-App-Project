@@ -1,0 +1,20 @@
+export type Deadline = {
+  id: string;
+  name: string;
+  dueDate: Date;
+  priority: 'High' | 'Medium' | 'Low';
+  completed: boolean;
+};
+
+export type Course = {
+  id: string;
+  name: string;
+};
+
+export type Grade = 'A+' | 'A' | 'B+' | 'B' | 'C' | 'D' | 'F';
+
+export type Goal = {
+  id: string;
+  text: string;
+  completed: boolean;
+};
