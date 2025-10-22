@@ -2,7 +2,7 @@ import { getMotivationalQuote } from '@/ai/flows/motivational-quote-of-the-day';
 import { MessageSquareQuote } from 'lucide-react';
 import { Card, CardContent } from './ui/card';
 import { Alert, AlertDescription, AlertTitle } from './ui/alert';
-import { Terminal } from 'lucide-react';
+import { Terminal, ServerCrash } from 'lucide-react';
 
 export async function MotivationalQuote() {
   if (!process.env.GEMINI_API_KEY) {
@@ -36,11 +36,13 @@ export async function MotivationalQuote() {
   } catch (error) {
     console.error("Failed to fetch motivational quote:", error);
     return (
-       <Card className="bg-destructive/10 border-destructive/20">
-        <CardContent className="p-6">
-          <p className="text-center text-destructive-foreground">Could not load a motivational quote. Please try again later.</p>
-        </CardContent>
-      </Card>
+       <Alert variant="destructive">
+        <ServerCrash className="h-4 w-4" />
+        <AlertTitle>Quote Service Unavailable</AlertTitle>
+        <AlertDescription>
+          The AI model for quotes is currently overloaded. Please try again in a few moments.
+        </AlertDescription>
+      </Alert>
     )
   }
 }
