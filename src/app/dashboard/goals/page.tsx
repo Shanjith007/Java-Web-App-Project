@@ -1,14 +1,14 @@
 
 "use client";
 
-import { useState, useEffect } from "react";
+import React, { useState, useEffect, useMemo } from "react";
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Progress } from "@/components/ui/progress";
 import { goals as initialGoals } from "@/lib/data";
 import type { Goal } from "@/lib/types";
-import { PlusCircle, Target, Timer } from "lucide-react";
-import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
+import { PlusCircle, Target, Timer, Play, Pause, RefreshCw } from "lucide-react";
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger, DialogOverlay, DialogPortal } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
@@ -17,6 +17,92 @@ import { Calendar as CalendarIcon } from "lucide-react";
 import { format, differenceInDays } from "date-fns";
 import { cn } from "@/lib/utils";
 import { Textarea } from "@/components/ui/textarea";
+import { Switch } from "@/components/ui/switch";
+
+const PomodoroTimer = ({ totalMinutes, onSessionComplete, objective }: { totalMinutes: number, onSessionComplete: (completedMinutes: number) => void, objective: string }) => {
+    const [minutes, setMinutes] = useState(25);
+    const [seconds, setSeconds] = useState(0);
+    const [isActive, setIsActive] = useState(false);
+    const [isBreak, setIsBreak] = useState(false);
+    const [totalCompleted, setTotalCompleted] = useState(0);
+    const numSessions = Math.ceil(totalMinutes / 25);
+    const [currentSession, setCurrentSession] = useState(1);
+
+
+    useEffect(() => {
+        let interval: NodeJS.Timeout | null = null;
+        if (isActive) {
+            interval = setInterval(() => {
+                if (seconds === 0) {
+                    if (minutes === 0) {
+                        clearInterval(interval!);
+                        if (isBreak) { // Break finished
+                            setIsBreak(false);
+                            setMinutes(25);
+                            setSeconds(0);
+                            setCurrentSession(prev => prev + 1);
+                        } else { // Work session finished
+                            setTotalCompleted(prev => prev + 25);
+                            onSessionComplete(25);
+                            setIsBreak(true);
+                            setMinutes(5);
+                            setSeconds(0);
+                        }
+                         if (currentSession >= numSessions) {
+                            setIsActive(false);
+                        }
+                    } else {
+                        setMinutes(minutes - 1);
+                        setSeconds(59);
+                    }
+                } else {
+                    setSeconds(seconds - 1);
+                }
+            }, 1000);
+        } else if (!isActive && seconds !== 0) {
+            clearInterval(interval!);
+        }
+        return () => clearInterval(interval!);
+    }, [isActive, seconds, minutes, isBreak, onSessionComplete, currentSession, numSessions]);
+
+    const toggle = () => setIsActive(!isActive);
+    const reset = () => {
+        setIsActive(false);
+        setIsBreak(false);
+        setMinutes(25);
+        setSeconds(0);
+        setCurrentSession(1);
+    };
+
+    const progress = (totalCompleted / totalMinutes) * 100;
+
+    return (
+        <DialogPortal>
+            <DialogOverlay className="bg-black/80 backdrop-blur-sm" />
+            <DialogContent className="fixed inset-0 flex flex-col items-center justify-center text-center bg-transparent border-none shadow-none text-white outline-none">
+                <p className="text-xl text-muted-foreground mb-4">{objective}</p>
+                <div className="text-8xl font-bold mb-4">{`${minutes.toString().padStart(2, '0')}:${seconds.toString().padStart(2, '0')}`}</div>
+                <div className="text-lg mb-8">{isBreak ? "Break Time!" : `Focus Session ${currentSession}/${numSessions}`}</div>
+                <div className="flex space-x-4 mb-8">
+                    <Button onClick={toggle} variant="outline" size="lg" className="bg-transparent text-white hover:bg-white/10 hover:text-white">
+                        {isActive ? <Pause className="mr-2" /> : <Play className="mr-2" />}
+                        {isActive ? 'Pause' : 'Start'}
+                    </Button>
+                    <Button onClick={reset} variant="outline" size="lg" className="bg-transparent text-white hover:bg-white/10 hover:text-white">
+                        <RefreshCw className="mr-2" />
+                        Reset
+                    </Button>
+                </div>
+                <div className="w-full max-w-md">
+                   <Label className="mb-2">Total Progress</Label>
+                   <Progress value={progress} className="h-4" />
+                   <p className="text-sm mt-2">{`${totalCompleted.toFixed(0)} of ${totalMinutes} minutes completed`}</p>
+                </div>
+            </DialogContent>
+        </DialogPortal>
+    );
+};
+
 
 export default function GoalsPage() {
   const [goals, setGoals] = useState<Goal[]>(initialGoals);
@@ -33,6 +119,11 @@ export default function GoalsPage() {
   // Form state for updating progress
   const [completedHoursToday, setCompletedHoursToday] = useState<number | string>("");
   const [notes, setNotes] = useState("");
+
+  // Focus Mode State
+  const [focusGoal, setFocusGoal] = useState<Goal | null>(null);
+  const [sessionObjective, setSessionObjective] = useState("");
+  const [isObjectiveModalOpen, setIsObjectiveModalOpen] = useState(false);
 
 
   const handleAddGoal = () => {
@@ -86,18 +177,44 @@ export default function GoalsPage() {
   
   const getTodaysPlan = (goal: Goal) => {
     if (goal.dailyStudyTime) {
-      return `${goal.dailyStudyTime} ${goal.dailyStudyTime > 1 ? 'hours' : 'hour'}`;
+      return { text: `${goal.dailyStudyTime} ${goal.dailyStudyTime > 1 ? 'hours' : 'hour'}`, minutes: goal.dailyStudyTime * 60 };
     }
     const daysRemaining = differenceInDays(goal.deadline, new Date());
-    if (daysRemaining < 0) return "Deadline passed";
+    if (daysRemaining < 0) return { text: "Deadline passed", minutes: 0 };
     const hoursRemaining = goal.targetHours - goal.completedHours;
-    if (hoursRemaining <= 0) return "Goal Complete!";
+    if (hoursRemaining <= 0) return { text: "Goal Complete!", minutes: 0 };
     
-    if (daysRemaining === 0) return `${hoursRemaining.toFixed(1)} hours`;
+    if (daysRemaining === 0) return { text: `${hoursRemaining.toFixed(1)} hours`, minutes: hoursRemaining * 60 };
 
-    const hoursPerDay = (hoursRemaining / (daysRemaining + 1)).toFixed(1);
-    return `${hoursPerDay} hours`;
+    const hoursPerDay = (hoursRemaining / (daysRemaining + 1));
+    return { text: `${hoursPerDay.toFixed(1)} hours`, minutes: hoursPerDay * 60 };
   }
+  
+  const handleFocusToggle = (checked: boolean, goal: Goal) => {
+    if (checked) {
+      setFocusGoal(goal);
+      setIsObjectiveModalOpen(true);
+    } else {
+      setFocusGoal(null);
+    }
+  };
+  
+  const handleStartFocusSession = () => {
+    if (sessionObjective) {
+      setIsObjectiveModalOpen(false);
+    }
+  }
+  
+  const handleSessionComplete = (minutesCompleted: number) => {
+    if (focusGoal) {
+      const hoursCompleted = minutesCompleted / 60;
+      setGoals(goals.map(g => g.id === focusGoal.id ? {
+        ...g,
+        completedHours: g.completedHours + hoursCompleted
+      } : g));
+    }
+  };
+
 
   return (
     <div className="space-y-6">
@@ -161,7 +278,7 @@ export default function GoalsPage() {
             <DialogDescription>Goal: {activeGoal?.name}</DialogDescription>
           </DialogHeader>
           <div className="space-y-4 py-4">
-            <p className="text-sm font-medium">Planned for today: <span className="font-bold">{activeGoal && getTodaysPlan(activeGoal)}</span></p>
+            <p className="text-sm font-medium">Planned for today: <span className="font-bold">{activeGoal && getTodaysPlan(activeGoal).text}</span></p>
             <div className="space-y-2">
                 <Label htmlFor="completed-hours">How many hours did you complete today?</Label>
                 <Input id="completed-hours" type="number" value={completedHoursToday} onChange={(e) => setCompletedHoursToday(e.target.value)} />
@@ -177,12 +294,40 @@ export default function GoalsPage() {
           </DialogFooter>
         </DialogContent>
       </Dialog>
+      
+       {/* Objective Setting Dialog */}
+        <Dialog open={isObjectiveModalOpen} onOpenChange={setIsObjectiveModalOpen}>
+            <DialogContent>
+                <DialogHeader>
+                    <DialogTitle>Set Session Objective</DialogTitle>
+                    <DialogDescription>What is your main goal for this focus session?</DialogDescription>
+                </DialogHeader>
+                <div className="py-4">
+                    <Label htmlFor="objective">Objective</Label>
+                    <Input id="objective" value={sessionObjective} onChange={(e) => setSessionObjective(e.target.value)} placeholder="e.g., 'Finish chapter 3 practice problems'" />
+                </div>
+                <DialogFooter>
+                    <Button variant="ghost" onClick={() => { setIsObjectiveModalOpen(false); setFocusGoal(null); }}>Cancel</Button>
+                    <Button onClick={handleStartFocusSession}>Start Focusing</Button>
+                </DialogFooter>
+            </DialogContent>
+        </Dialog>
+        
+        {/* Pomodoro Timer Dialog */}
+        <Dialog open={!!focusGoal && !isObjectiveModalOpen} onOpenChange={(open) => !open && setFocusGoal(null)}>
+           {focusGoal && <PomodoroTimer 
+              totalMinutes={getTodaysPlan(focusGoal).minutes} 
+              onSessionComplete={handleSessionComplete}
+              objective={sessionObjective}
+           />}
+        </Dialog>
 
 
       <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
         {goals.map((goal) => {
             const progress = goal.targetHours > 0 ? (goal.completedHours / goal.targetHours) * 100 : 0;
             const daysRemaining = differenceInDays(goal.deadline, new Date());
+            const todaysPlan = getTodaysPlan(goal);
             
             return (
             <Card key={goal.id} className="flex flex-col">
@@ -206,7 +351,7 @@ export default function GoalsPage() {
                     
                     <div className="p-3 bg-muted/50 rounded-lg">
                         <p className="text-sm font-medium text-muted-foreground">Today's Plan</p>
-                        <p className="text-lg font-semibold">{getTodaysPlan(goal)}</p>
+                        <p className="text-lg font-semibold">{todaysPlan.text}</p>
                     </div>
 
                     <div className="p-3 bg-green-100/50 dark:bg-green-900/20 rounded-lg">
@@ -214,7 +359,16 @@ export default function GoalsPage() {
                         <p className="text-lg font-semibold">You completed 90% of your objective 🎯</p>
                     </div>
                 </CardContent>
-                <CardFooter className="flex-col items-stretch gap-2">
+                <CardFooter className="flex-col items-stretch gap-4">
+                    <div className="flex items-center justify-between">
+                      <Label htmlFor={`focus-mode-${goal.id}`}>Focus Mode</Label>
+                      <Switch 
+                        id={`focus-mode-${goal.id}`} 
+                        checked={focusGoal?.id === goal.id}
+                        onCheckedChange={(checked) => handleFocusToggle(checked, goal)}
+                        disabled={todaysPlan.minutes <= 0}
+                      />
+                    </div>
                     <Button onClick={() => handleOpenUpdateModal(goal)} className="w-full">
                         <Timer className="mr-2 h-4 w-4" /> Update Today's status
                     </Button>
@@ -225,3 +379,5 @@ export default function GoalsPage() {
     </div>
   );
 }
+
+    
