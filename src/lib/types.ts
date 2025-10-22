@@ -10,6 +10,7 @@ export type Deadline = {
 export type Course = {
   id: string;
   name: string;
+  credits?: number;
 };
 
 export type Grade = 'A+' | 'A' | 'B+' | 'B' | 'C' | 'D' | 'F';
@@ -31,5 +32,7 @@ export type User = {
   coins: number;
   lastLogin: Date;
 };
+
+    
 
     
