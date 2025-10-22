@@ -75,8 +75,6 @@ const PomodoroTimer = ({ totalMinutes, onSessionComplete, objective }: { totalMi
         setCurrentSession(1);
     };
 
-    const progress = totalMinutes > 0 ? (totalCompleted / totalMinutes) * 100 : 0;
-
     return (
         <DialogPortal>
             <DialogOverlay className="bg-black/80 backdrop-blur-sm" />
@@ -97,11 +95,6 @@ const PomodoroTimer = ({ totalMinutes, onSessionComplete, objective }: { totalMi
                         <RefreshCw className="mr-2" />
                         Reset
                     </Button>
-                </div>
-                <div className="w-full max-w-md">
-                   <Label className="mb-2">Total Progress</Label>
-                   <Progress value={progress} className="h-4" />
-                   <p className="text-sm mt-2">{`${totalCompleted.toFixed(0)} of ${totalMinutes} minutes completed`}</p>
                 </div>
             </DialogContent>
         </DialogPortal>
