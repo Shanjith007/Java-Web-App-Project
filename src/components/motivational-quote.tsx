@@ -1,3 +1,4 @@
+
 import { getMotivationalQuote } from '@/ai/flows/motivational-quote-of-the-day';
 import { MessageSquareQuote } from 'lucide-react';
 import { Card, CardContent } from './ui/card';
